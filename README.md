@@ -88,7 +88,7 @@ It exits `0` when done, and `2` when called wrong, given nothing to prune, or un
 - [`optimizeCss`](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/optimize-css.md): set-ups, how it prunes by props, its options, and `OptimizeCssPlugin`
 - [`optimizeComponents`](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/optimize-components.md): what it rewrites, client-only apps, and `OptimizeComponentsPlugin`
 - [Bun](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/bun.md): `optimizeCarbonBun`
-- [From a build script](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/build-scripts.md): `createCarbonOptimizer` and `optimizeCarbonCss`
+- [From a build script](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/build-scripts.md): `createCarbonOptimizer`, `optimizeCarbonCss` and `createCarbonCssPruner`
 - [CLI](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/cli.md): the command, its output, and every option
 - [Your Carbon version](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/carbon-version.md): how it reads your installed Carbon
 - [Examples](https://github.com/carbon-design-system/carbon-preprocess-svelte/tree/main/examples): a runnable set-up for every supported bundler

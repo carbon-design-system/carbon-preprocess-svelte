@@ -174,3 +174,22 @@ optimizeCarbonCss(css, {
   exclude: ["DataTable"],
 });
 ```
+
+### One sheet, many pages: `createCarbonCssPruner`
+
+To prune the same stylesheet once per page (each page with its own components and safelist), make a pruner once and call `prune` per page. It takes `optimizeCarbonCss`'s options except `components` and `safelist`, which `prune` takes, and each `prune` returns what `optimizeCarbonCss` returns for the same options.
+
+```js
+import { readFileSync } from "node:fs";
+import { createCarbonCssPruner } from "carbon-preprocess-svelte";
+
+const css = readFileSync("node_modules/carbon-components-svelte/css/all.css", "utf8");
+const pruner = await createCarbonCssPruner(css, { preserveAllIBMFonts: true });
+
+for (const page of pages) {
+  const { css } = await pruner.prune({ components: page.components, safelist: page.tokens });
+  // …
+}
+```
+
+The pruner reads the `content` and `sources` once. The first `prune` reads the installed Carbon; later ones reuse what it read, so a `prune` of components an earlier one analyzed reads no file. It doesn't notice Carbon change, so make a new pruner after you edit or reinstall it.

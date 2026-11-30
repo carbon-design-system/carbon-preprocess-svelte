@@ -40,7 +40,7 @@ try {
     `import assert from "node:assert/strict";
 import * as cps from "carbon-preprocess-svelte";
 
-for (const name of ["optimizeImports", "optimizeCss", "optimizeComponents", "optimizeCarbonCss", "OptimizeCssPlugin", "OptimizeComponentsPlugin", "createCarbonOptimizer", "optimizeCarbonBun"]) {
+for (const name of ["optimizeImports", "optimizeCss", "optimizeComponents", "optimizeCarbonCss", "createCarbonCssPruner", "OptimizeCssPlugin", "OptimizeComponentsPlugin", "createCarbonOptimizer", "optimizeCarbonBun"]) {
   assert.ok(cps[name], name);
 }
 assert.equal(typeof cps.optimizeImports().script, "function");
@@ -55,8 +55,10 @@ assert.equal(typeof cps.optimizeCarbonBun().setup, "function");
 
   const IMPORTS = `import {
   type CarbonBunPlugin,
+  type CarbonCssPruner,
   type CarbonOptimizer,
   type CarbonOptimizerOptions,
+  createCarbonCssPruner,
   createCarbonOptimizer,
   optimizeCarbonBun,
   OptimizeComponentsPlugin,
@@ -82,6 +84,8 @@ const components: OptimizeComponentsOptions = { unwrap: false, report: true, hyd
 const preprocess: PreprocessorGroup[] = [optimizeImports()];
 const webpack = [new OptimizeCssPlugin(css), new OptimizeComponentsPlugin(components)];
 const report = await optimizeCarbonCss("", { components: ["Button"] });
+const cssPruner: CarbonCssPruner = await createCarbonCssPruner("", { preserveAllIBMFonts: true });
+const page = await cssPruner.prune({ components: ["Button"], safelist });
 const both: CarbonOptimizerOptions = { root: ".", optimizeComponents: components, optimizeCss: css };
 const optimizer: CarbonOptimizer = createCarbonOptimizer(both);
 await optimizer.prepare();
@@ -99,6 +103,7 @@ void renamed;
 void preprocess;
 void webpack;
 void report;
+void page;
 `;
   const tsconfig = (file: string) =>
     JSON.stringify({

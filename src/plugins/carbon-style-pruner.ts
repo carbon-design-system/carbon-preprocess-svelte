@@ -69,6 +69,7 @@ function stylePruner(
     loadable: input.loadable,
     files: input.files,
     safelist: input.safelist,
+    recheck: input.recheck,
   });
 }
 
@@ -170,6 +171,31 @@ function installedStylesheets(
   );
 }
 
+/** What a list of stylesheets comes to in the Carbon at a root. */
+export type CarbonSheets = {
+  /** The ones the installed Carbon ships, from `installedStylesheets`. */
+  installed: readonly string[];
+  /** What they define, from `definedNames`. */
+  coverage: DefinedNames | undefined;
+};
+
+function carbonSheets(
+  stylesheets: readonly string[] | undefined,
+  root: string,
+  kept: Map<string, CarbonSheets> | undefined,
+): CarbonSheets {
+  const key = `${root}\0${(stylesheets ?? []).join("\0")}`;
+  const cached = kept?.get(key);
+  if (cached) return cached;
+  const installed = installedStylesheets(stylesheets, root);
+  const sheets: CarbonSheets = {
+    installed,
+    coverage: installed.length > 0 ? definedNames(installed, root) : undefined,
+  };
+  kept?.set(key, sheets);
+  return sheets;
+}
+
 const CARBON_STYLES = {
   ...CARBON,
   styles: {
@@ -208,6 +234,17 @@ export type CarbonStylePrunerInput = {
    * it reads defines it.
    */
   stylesheets?: readonly string[] | undefined;
+  /**
+   * svelte-prune's `recheck`: `false` when the analysis `isPruned` comes
+   * from just checked Carbon's files, or an earlier one did and they
+   * can't have changed.
+   */
+  recheck?: boolean | undefined;
+  /**
+   * Where a caller pruning one install many times keeps what
+   * `stylesheets` came to, so a pruner made again reads no file.
+   */
+  sheets?: Map<string, CarbonSheets> | undefined;
 };
 
 // svelte-prune's `libraryStylePruner` first, then what only Carbon needs:
@@ -218,7 +255,11 @@ export type CarbonStylePrunerInput = {
 export function createCarbonStylePruner(
   input: CarbonStylePrunerInput,
 ): ((css: string) => { css: string; removed: number }) | undefined {
-  const stylesheets = installedStylesheets(input.stylesheets, input.root);
+  const { installed: stylesheets, coverage } = carbonSheets(
+    input.stylesheets,
+    input.root,
+    input.sheets,
+  );
   const narrow =
     stylesheets.length > 0 ? stylePruner(input, stylesheets) : undefined;
   let all: StylePruner | undefined | null = null;
@@ -228,7 +269,6 @@ export function createCarbonStylePruner(
   };
   const first = narrow ?? pruneAll();
   if (!first) return undefined;
-  const coverage = narrow && definedNames(stylesheets, input.root);
   // The narrow pruner only knows what the stylesheets it read define, so
   // CSS with a Carbon class or property they don't (one a CSS `@import`
   // or a Sass build brought in) gets every stylesheet's, as without them.

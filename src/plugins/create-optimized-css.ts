@@ -66,7 +66,13 @@ export type CssOptimizerOptions = PruneOptions & {
    */
   engine?: Pick<
     CarbonStylePrunerInput,
-    "analyzer" | "root" | "loadable" | "files" | "stylesheets"
+    | "analyzer"
+    | "root"
+    | "loadable"
+    | "files"
+    | "stylesheets"
+    | "recheck"
+    | "sheets"
   >;
 };
 
