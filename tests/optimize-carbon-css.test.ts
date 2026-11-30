@@ -1,8 +1,21 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { optimizeCarbonCss } from "carbon-preprocess-svelte";
+import {
+  createCarbonCssPruner,
+  optimizeCarbonCss,
+} from "carbon-preprocess-svelte";
 import { createFakeProject } from "./helpers/fake-project";
+import { resolvePackageRoot } from "./helpers/resolve-package-root";
+
+const BX_TAG = /^\.bx--tag/;
 
 describe("optimizeCarbonCss: Carbon can't be read", () => {
   test.each([
@@ -162,5 +175,64 @@ describe("optimizeCarbonCss", () => {
       preserveAllIBMFonts: true,
     });
     expect(withFonts.css).toEqual(fontRules);
+  });
+});
+
+describe("createCarbonCssPruner", () => {
+  test("prunes each page as `optimizeCarbonCss` does", async () => {
+    const css = readFileSync(
+      join(resolvePackageRoot("carbon-components-svelte"), "css/white.css"),
+      "utf8",
+    );
+    const options = {
+      preserveAllIBMFonts: true,
+      sources: ['el.className = "bx--btn--ghost";'],
+    };
+    const pages = [
+      { components: ["Button", "Modal"], safelist: ["bx--grid"] },
+      { components: ["Accordion", "Tag"], safelist: [BX_TAG] },
+      { components: ["Button"] },
+      { components: ["Button", "Modal"], safelist: [".bx--col"] },
+      { components: [] },
+    ];
+    const pruner = await createCarbonCssPruner(css, options);
+    const pruned = [];
+    for (const page of pages) {
+      // eslint-disable-next-line no-await-in-loop -- one page after another, as a docs build prunes them
+      pruned.push(await pruner.prune(page));
+    }
+    const expected = await Promise.all(
+      pages.map((page) => optimizeCarbonCss(css, { ...options, ...page })),
+    );
+    expect(pruned).toEqual(expected);
+  });
+
+  test("reads Carbon once: a later `prune` doesn't see it change", async () => {
+    const project = createFakeProject();
+    project.installTinyCarbon();
+    const css = ".bx--btn{color:red}.bx--tag{color:blue}";
+    try {
+      const pruner = await createCarbonCssPruner(css, { cwd: project.root });
+      const first = await pruner.prune({ components: ["Button"] });
+      expect(first.css).toBe(".bx--btn{color:red}");
+
+      // Button now renders `bx--tag` too: reading it again would keep it.
+      const button = join(
+        project.root,
+        "node_modules/carbon-components-svelte/src/Button/Button.svelte",
+      );
+      writeFileSync(button, '<div class="bx--btn bx--tag"><slot /></div>\n');
+      const later = new Date(Date.now() + 60_000);
+      utimesSync(button, later, later);
+
+      expect(await pruner.prune({ components: ["Button"] })).toEqual(first);
+      const fresh = await optimizeCarbonCss(css, {
+        components: ["Button"],
+        cwd: project.root,
+      });
+      expect(fresh.css).toBe(css);
+    } finally {
+      project.dispose();
+    }
   });
 });

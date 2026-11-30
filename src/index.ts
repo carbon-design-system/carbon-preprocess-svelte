@@ -10,7 +10,11 @@ export {
 } from "./plugins/carbon-optimizer";
 export { OptimizeComponentsPlugin } from "./plugins/OptimizeComponentsPlugin";
 export { OptimizeCssPlugin } from "./plugins/OptimizeCssPlugin";
-export { optimizeCarbonCss } from "./plugins/optimize-carbon-css";
+export {
+  type CarbonCssPruner,
+  createCarbonCssPruner,
+  optimizeCarbonCss,
+} from "./plugins/optimize-carbon-css";
 export {
   type OptimizeComponentsOptions,
   optimizeComponents,
