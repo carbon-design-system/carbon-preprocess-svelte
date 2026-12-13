@@ -73,7 +73,7 @@
     "svelte-ast": "^0.12.0",
     "svelte-lint": "^0.4.0",
     "svelte-prune": "^0.16.1",
-    "svelte-typecheck": "^0.4.0",
+    "svelte-typecheck": "^0.9.0",
     "vite": "^8.3.5",
     "webpack": "^5.112.2"
   }
