@@ -17,7 +17,7 @@
         "playwright": "1.64.1",
         "svelte": "^5.57.2",
         "svelte-ast": "^0.19.0",
-        "svelte-lint": "^0.6.0",
+        "svelte-lint": "^0.7.0",
         "svelte-prune": "^0.17.1",
         "svelte-typecheck": "^0.9.1",
         "vite": "^8.3.5",
@@ -450,7 +450,7 @@
 
     "svelte-ast": ["svelte-ast@0.19.0", "", {}, "sha512-AW0Vh3LlAUXkO401PeullFMwYfp8ymWJQINVR8Homl6v8u13EpRfZsqWqEXRveUJUIt4pRDBr1O8pzZE28MV+Q=="],
 
-    "svelte-lint": ["svelte-lint@0.6.0", "", { "bin": { "svelte-lint": "cli.js" } }, "sha512-tJlg/1VS0mqXz8urqjPfOhytFHzrv7oipLBN9uYqgeNM+JMui8XNbE16hD/5qOILydEW1O50NY05gKwVkAlqtQ=="],
+    "svelte-lint": ["svelte-lint@0.7.0", "", { "bin": { "svelte-lint": "cli.js" } }, "sha512-k1pNF5rweiLDy2yJ1VWG9+I/L5HAxO1kbW6s3I0H4Jo+9+i9y99pCLMSL2lrE6Dg6SFPEv+L0hvHajNMSmtqUA=="],
 
     "svelte-prune": ["svelte-prune@0.17.1", "", { "peerDependencies": { "vite": ">=5" }, "optionalPeers": ["vite"] }, "sha512-0eYm3a79jcKbQ5wds4IKtSv6CAyKetjLXumLMcFBQVVhphOyIrLgwwf+I1RdzH/qnTG4ihnzHySmVo07GqiqoA=="],
 
