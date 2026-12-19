@@ -253,7 +253,8 @@ describe("optimizeCarbonBun", () => {
     expect(readdirSync(page.outdir)).not.toContain(page.before);
     expect(after.css).toContain(".bx--btn");
     expect(after.css).not.toContain(SHEET_MARKER);
-    // Bun lowers `inset-inline` to `:lang()` fallbacks; Carbon's file has none.
+    // Bun before 1.5 lowered `inset-inline` to `:lang()` fallbacks;
+    // Carbon's file has none.
     expect(after.css).not.toContain(":lang(");
     expect(after.css.length).toBeLessThan(WHITE_CSS.length / 5);
   }, 60_000);
@@ -262,14 +263,23 @@ describe("optimizeCarbonBun", () => {
     const raw = await buildPage({}, "raw-size");
     await raw.carbon.pruneBuild(raw.result);
     const page = await buildPage({ stylesheet: "bundled" }, "bundled");
-    expect(page.beforeCss).toContain(":lang(");
+    // Bun bundled the whole stylesheet, not the marker.
+    expect(page.beforeCss).toContain(".bx--btn");
+    expect(page.beforeCss).not.toContain(SHEET_MARKER);
 
     await page.carbon.pruneBuild(page.result);
 
     const after = page.after();
     expect(after.name).not.toBe(page.before);
     expect(after.css.length).toBeLessThan(page.beforeCss.length / 5);
-    expect(raw.after().css.length).toBeLessThan(after.css.length);
+    // Bun before 1.5 lowered what it bundled, so this sheet pruned larger
+    // than the raw one; 1.5 keeps it as written, within 1% either way.
+    const rawSize = raw.after().css.length;
+    if (Bun.semver.satisfies(Bun.version, "<1.5.0")) {
+      expect(rawSize).toBeLessThan(after.css.length);
+    } else {
+      expect(Math.abs(rawSize - after.css.length)).toBeLessThan(rawSize / 100);
+    }
   }, 60_000);
 
   test("sets IBM Plex's font-display", async () => {
