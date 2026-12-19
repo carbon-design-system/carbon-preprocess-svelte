@@ -128,7 +128,7 @@ Carbon comes in through a `LibrarySpec`, [`CARBON`](src/carbon-library.ts): its 
 
 ## Conventions
 
-`bun fmt` and `bun lint` enforce most of this in CI. Both are in Bun canary builds only until 1.4.5 ships, so CI installs canary. On a stable Bun, use the `lint:*` scripts. Config: the `[fmt]`, `[lint]` and `[svelte-lint]` sections of [`bunfig.toml`](bunfig.toml). The recommended rules are on by default, and the extra rules there are errors. Warnings also fail CI. `bun fmt` leaves Markdown and YAML alone.
+`bun fmt` and `bun lint` enforce most of this in CI, on the Bun version pinned in [`.bun-version`](.bun-version). Config: the `[fmt]`, `[lint]` and `[svelte-lint]` sections of [`bunfig.toml`](bunfig.toml). The recommended rules are on by default, and the extra rules there are errors. Warnings also fail CI. `bun fmt` leaves Markdown and YAML alone.
 
 - **Hoist regexes to module scope.** A regex literal inside a function fails lint, unless it has the `g` or `y` flag. Declare it as a named top-level `const` (see the `*_REGEX` / `CARBON_*` constants at the top of nearly every module).
 - **No `await` in loops, no `forEach`.** `no-await-in-loop` and `unicorn/no-array-for-each` are errors. Build the work and `await Promise.all(...)`, or use `for...of` with hoisted awaits. `scripts/`, `examples/` and the build-driven tests turn `no-await-in-loop` off, since they run builds one at a time so each one's output stays readable. Elsewhere, add `// eslint-disable-next-line no-await-in-loop -- <why>`.
