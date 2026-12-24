@@ -27,7 +27,6 @@ const OUTSIDE_CONTENT = /Add those files to `content`/;
 const NEEDS_METAFILE = /metafile: true/;
 const NO_FILE = /virtual:page.*no file on disk/;
 const CSS_LINK = /href="\.\/([\w-]+\.css)"/;
-const SHEET_MARKER = "carbon-preprocess-svelte-sheet";
 const WHITE_CSS = readFileSync(
   path.join(ROOT, "node_modules/carbon-components-svelte/css/white.css"),
   "utf8",
@@ -238,10 +237,11 @@ describe("optimizeCarbonBun", () => {
     };
   }
 
-  test("prunes Carbon's stylesheet as Carbon ships it, into the CSS that imported it", async () => {
-    const page = await buildPage({}, "raw");
-    // Bun bundled a marker, not the stylesheet.
-    expect(page.beforeCss.length).toBeLessThan(200);
+  test("prunes the CSS the build wrote, renaming it for its content", async () => {
+    const page = await buildPage({}, "pruned");
+    expect(page.beforeCss).toContain(".bx--btn");
+    // Bun before 1.5 lowered `inset-inline` to `:lang()` fallbacks.
+    expect(page.beforeCss).not.toContain(":lang(");
 
     const renamed = await page.carbon.pruneBuild(page.result);
 
@@ -252,34 +252,7 @@ describe("optimizeCarbonBun", () => {
     ]);
     expect(readdirSync(page.outdir)).not.toContain(page.before);
     expect(after.css).toContain(".bx--btn");
-    expect(after.css).not.toContain(SHEET_MARKER);
-    // Bun before 1.5 lowered `inset-inline` to `:lang()` fallbacks;
-    // Carbon's file has none.
-    expect(after.css).not.toContain(":lang(");
     expect(after.css.length).toBeLessThan(WHITE_CSS.length / 5);
-  }, 60_000);
-
-  test('prunes the CSS Bun bundled with `stylesheet: "bundled"`', async () => {
-    const raw = await buildPage({}, "raw-size");
-    await raw.carbon.pruneBuild(raw.result);
-    const page = await buildPage({ stylesheet: "bundled" }, "bundled");
-    // Bun bundled the whole stylesheet, not the marker.
-    expect(page.beforeCss).toContain(".bx--btn");
-    expect(page.beforeCss).not.toContain(SHEET_MARKER);
-
-    await page.carbon.pruneBuild(page.result);
-
-    const after = page.after();
-    expect(after.name).not.toBe(page.before);
-    expect(after.css.length).toBeLessThan(page.beforeCss.length / 5);
-    // Bun before 1.5 lowered what it bundled, so this sheet pruned larger
-    // than the raw one; 1.5 keeps it as written, within 1% either way.
-    const rawSize = raw.after().css.length;
-    if (Bun.semver.satisfies(Bun.version, "<1.5.0")) {
-      expect(rawSize).toBeLessThan(after.css.length);
-    } else {
-      expect(Math.abs(rawSize - after.css.length)).toBeLessThan(rawSize / 100);
-    }
   }, 60_000);
 
   test("sets IBM Plex's font-display", async () => {
