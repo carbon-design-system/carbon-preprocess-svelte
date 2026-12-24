@@ -46,9 +46,9 @@ carbon-preprocess-svelte: rewrote 37 Carbon components and pruned their CSS
 
 After the build, it fails if a module renders Carbon components in a way the rewrite didn't read (a file outside `content`, an alias Bun's resolver can't follow), as the Vite plugin does. `hydration: false` warns and does nothing here.
 
-Carbon's stylesheets (`carbon-components-svelte/css/*.css`) stay out of Bun's CSS bundler. Bun before 1.5 lowers the CSS it bundles for older browsers, with targets you can't change, which inflates Carbon's: on Bun 1.4.5 its 847 kB `all.css` grows to 1.19 MB, with about 23,000 `:lang()` selectors, and the pruned sheet would keep that overhead. Bun 1.5 keeps it as written (846 kB, no `:lang()`). So the plugin bundles each import of one as a placeholder rule, and `pruneBuild` replaces it with the file as Carbon ships it before pruning. `stylesheet: "bundled"` leaves them to Bun instead.
+Use Bun 1.5 or later. Earlier versions lower the CSS they bundle for older browsers, which inflates Carbon's stylesheets: on Bun 1.4.5 its 847 kB `all.css` grows to 1.19 MB, with about 23,000 `:lang()` selectors, and the pruned sheet keeps that overhead.
 
-To inline the CSS rather than link it, read the build's CSS files and prune them with `pruneCss`, which replaces the placeholders the same way and leaves the files as they are:
+To inline the CSS rather than link it, read the build's CSS files and prune them with `pruneCss`, which leaves the files as they are:
 
 ```js
 const files = result.outputs.filter((output) => output.path.endsWith(".css"));
