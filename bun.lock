@@ -16,9 +16,9 @@
         "ostia": "^0.2.12",
         "playwright": "1.64.1",
         "svelte": "^5.57.2",
-        "svelte-ast": "^0.19.0",
+        "svelte-ast": "^0.20.0",
         "svelte-lint": "^0.8.0",
-        "svelte-prune": "^0.17.2",
+        "svelte-prune": "^0.17.3",
         "svelte-typecheck": "^0.9.1",
         "vite": "^8.3.5",
         "webpack": "^5.112.2",
@@ -448,11 +448,11 @@
 
     "svelte": ["svelte@5.57.2", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "@jridgewell/sourcemap-codec": "^1.6.0", "@sveltejs/acorn-typescript": "^1.0.13", "@types/estree": "^1.0.9", "acorn": "^8.18.0", "aria-query": "5.3.1", "axobject-query": "^4.1.0", "clsx": "^2.1.1", "devalue": "^5.9.2", "esm-env": "^1.2.1", "esrap": "^2.3.6", "is-reference": "^3.0.3", "locate-character": "^3.0.0", "magic-string": "^0.30.11", "zimmerframe": "^1.1.2" } }, "sha512-1YiPCAXT0Ct6g1vOMmSLa0Nsc3QRMvtDF32ihgglGVrugIuIK38RyDiFNXVDhtQ81TJjSO57NdMw6DyYLqSGDQ=="],
 
-    "svelte-ast": ["svelte-ast@0.19.0", "", {}, "sha512-AW0Vh3LlAUXkO401PeullFMwYfp8ymWJQINVR8Homl6v8u13EpRfZsqWqEXRveUJUIt4pRDBr1O8pzZE28MV+Q=="],
+    "svelte-ast": ["svelte-ast@0.20.0", "", {}, "sha512-Ee13zP8ThpalPWc+P1h2MwrjBRw33TO5TuGyWHu0aXWfuDnzm7LHnoFnlwUsqGTv1te98wbNw//DJuKD/YL87w=="],
 
     "svelte-lint": ["svelte-lint@0.8.0", "", { "bin": { "svelte-lint": "cli.js" } }, "sha512-zcBmDEiOcb2s1DCmXq6wNTIILKCTTXvvFuL92K2arEorV6ru8lbo+QAv8RKnNMx3avCypAoJer3SAYQ+cnaGgg=="],
 
-    "svelte-prune": ["svelte-prune@0.17.2", "", { "peerDependencies": { "vite": ">=5" }, "optionalPeers": ["vite"] }, "sha512-3qYfG+gydnfFZ6pE2OANqF5V4YN8YcqEvnfaldE0qpDnzN9XaD+uMBKsQF0aSFHi0EqXqtvCdhemHRGpuNAD+A=="],
+    "svelte-prune": ["svelte-prune@0.17.3", "", { "peerDependencies": { "vite": ">=5" }, "optionalPeers": ["vite"] }, "sha512-ji6RxtpP8d5zmdGD2RTZ+vduHQZE3xtZFhGl/zp+10zFe5fYble9y8rsdb/QHlfeF1+yIR6Dqfigf8BGbQf7lw=="],
 
     "svelte-typecheck": ["svelte-typecheck@0.9.1", "", { "bin": { "svelte-typecheck": "cli.js" } }, "sha512-HJu7BW0DHjPSnAqoUitTIlYNkH8ooRhq4kA+LxUgbRz89HE5lbnj4Cq6nXMFH6E760NIYZ8bgpUQ+yq5nclV3g=="],
 
