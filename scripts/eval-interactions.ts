@@ -34,6 +34,7 @@ import { $ } from "bun";
 import { type Browser, chromium, type Page } from "playwright";
 import { buildGolden, GOLDEN_VARIANTS } from "./golden-build";
 import { GOLDEN_SCENARIOS } from "./golden-steps";
+import { mapParallel } from "./parallel";
 
 const { values: args } = parseArgs({
   options: {
@@ -189,7 +190,7 @@ const MATRIX_STEPS: Step[] = [
         .getByRole("dialog")
         .getByRole("button", { name: "Copy names" })
         .hover();
-      await page.waitForTimeout(400);
+      await page.clock.runFor(400);
     },
   },
   {
@@ -399,18 +400,25 @@ function normalizeDom(html: string): string {
     );
 }
 
-/** Lets transitions and pending updates settle. */
+/**
+ * Lets timers, pending updates and transitions settle. Playwright's clock
+ * runs the page's timers and animation frames without waiting for them;
+ * transitions run on the browser's own.
+ */
 async function settle(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished)),
-  );
-  await page.waitForTimeout(300);
+  // Twice: a transition's end can start a timer, and a timer a transition.
+  for (let i = 0; i < 2; i++) {
+    await page.clock.runFor(350);
+    await page.evaluate(async () => {
+      const running = () =>
+        document.getAnimations().filter((a) => a.playState === "running");
+      // `finished` rejects when a timer cancels the transition, by removing
+      // its element for one.
+      for (let list = running(); list.length > 0; list = running()) {
+        await Promise.allSettled(list.map((a) => a.finished));
+      }
+    });
+  }
 }
 
 type Capture = { dom: string; png: Buffer; error?: string };
@@ -443,6 +451,7 @@ async function runScenario(
     (route) => route.abort(),
   );
   const page = await context.newPage();
+  await page.clock.install();
   const messages: string[] = [];
   page.on("console", (message) => {
     // Requests this script aborts itself (fonts on Carbon's CDN): pruned
@@ -520,7 +529,7 @@ const browser = await chromium.launch({ args: ["--disable-lcd-text"] });
 const mismatches: Mismatch[] = [];
 const scriptErrors: string[] = [];
 
-for (const example of EXAMPLES) {
+await mapParallel(EXAMPLES, async (example) => {
   const spec = EXAMPLE_SPECS[example];
   if (!spec) throw new Error(`no interaction scenario for ${example}`);
   const dir = spec.golden
@@ -616,7 +625,7 @@ for (const example of EXAMPLES) {
   console.log(
     `${example}: ${spec.steps.length} steps × ${optimized.length} variants vs ${reference}${checks}: ${failed === 0 ? "identical" : `${failed} mismatches`}`,
   );
-}
+});
 await browser.close();
 
 for (const error of scriptErrors)
