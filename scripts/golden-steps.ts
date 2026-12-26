@@ -4,7 +4,7 @@
  * the states its first render never shows: fetched data, opened menus and
  * modals, validation errors, later wizard steps, toasts.
  */
-import type { Page } from "playwright";
+import type { Page } from "statius";
 
 const THEMING = /Theming/;
 const CART = /^Cart/;
@@ -138,7 +138,7 @@ export const GOLDEN_SCENARIOS: Record<string, GoldenScenario> = {
     steps: [
       {
         name: "load products",
-        run: (page) => page.waitForSelector("text=Studio headphones"),
+        run: (page) => page.getByText("Studio headphones").first().waitFor(),
       },
       {
         name: "search",

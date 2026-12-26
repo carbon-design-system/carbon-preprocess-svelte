@@ -221,7 +221,7 @@ jobs:
           done
 
       - name: Install Chromium
-        run: bunx playwright install --with-deps chromium
+        run: bunx statius install chromium
 
       - name: Evaluate
         run: bun run eval:interactions

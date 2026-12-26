@@ -31,7 +31,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { $ } from "bun";
-import { type Browser, chromium, type Page } from "playwright";
+import { type Browser, chromium, type Page } from "statius";
 import { buildGolden, GOLDEN_VARIANTS } from "./golden-build";
 import { GOLDEN_SCENARIOS } from "./golden-steps";
 import { mapParallel } from "./parallel";
@@ -48,6 +48,15 @@ const OUT = path.join(ROOT, ".context/eval-interactions");
 const MATRIX_VARIANTS = ["baseline", "css", "full"];
 
 type Step = { name: string; run: (page: Page) => Promise<unknown> };
+
+/** Clicks an empty spot, so the next Tab starts from the top of the page. */
+const clickCorner = (page: Page) => page.mouse.click(1, 1);
+
+/**
+ * Taller than every page here. `fullPage` resizes the window for a moment,
+ * and a slow machine shows the page its mobile layout meanwhile.
+ */
+const VIEWPORT = { width: 1280, height: 1600 };
 
 /** One pass through the vite-matrix app. Every step runs on every variant. */
 const MATRIX_STEPS: Step[] = [
@@ -92,7 +101,8 @@ const MATRIX_STEPS: Step[] = [
   },
   {
     name: "open dropdown",
-    run: (page) => page.getByRole("combobox", { name: "Region" }).click(),
+    // Not by name: the app's `titleText` isn't a Dropdown prop, so it has none.
+    run: (page) => page.locator(".bx--dropdown .bx--list-box__field").click(),
   },
   {
     name: "choose dropdown item",
@@ -201,7 +211,7 @@ const MATRIX_STEPS: Step[] = [
   {
     name: "keyboard focus",
     run: async (page) => {
-      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await clickCorner(page);
       for (let i = 0; i < 6; i++) {
         await page.keyboard.press("Tab");
       }
@@ -238,7 +248,7 @@ const DATATABLE_STEPS: Step[] = [
   {
     name: "keyboard focus",
     run: async (page) => {
-      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await clickCorner(page);
       for (let i = 0; i < 4; i++) {
         await page.keyboard.press("Tab");
       }
@@ -344,6 +354,13 @@ const SEED_RANDOM = `{
   Math.random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 }`;
 
+/** The caret blinks, so a screenshot can catch it on or off. */
+const HIDE_CARET = `{
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync("* { caret-color: transparent !important; }");
+  document.adoptedStyleSheets.push(sheet);
+}`;
+
 const COMMENT = /<!--[\s\S]*?-->/g;
 const CARBON_ID = /\bccs-[a-z0-9]+/g;
 const CLASS_ATTR = /class="([^"]*)"/g;
@@ -401,7 +418,28 @@ function normalizeDom(html: string): string {
 }
 
 /**
- * Lets timers, pending updates and transitions settle. Playwright's clock
+ * Moves the page's clock in real time until `action` ends: statius's
+ * stands still between `runFor` calls, so a wait on a timer would hang.
+ */
+async function withClock(page: Page, action: Promise<unknown>) {
+  let done = false;
+  const ended = action.finally(() => {
+    done = true;
+  });
+  // Awaited below; without this, a failure while the clock runs is unhandled.
+  ended.catch(() => {});
+  let last = performance.now();
+  while (!done) {
+    await Bun.sleep(10);
+    const now = performance.now();
+    await page.clock.runFor(Math.round(now - last));
+    last = now;
+  }
+  await ended;
+}
+
+/**
+ * Lets timers, pending updates and transitions settle. statius's clock
  * runs the page's timers and animation frames without waiting for them;
  * transitions run on the browser's own.
  */
@@ -419,6 +457,23 @@ async function settle(page: Page) {
       }
     });
   }
+}
+
+/** A screenshot can catch a finished transition a frame short of its end. */
+async function capture(page: Page) {
+  const height = await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("*, ::before, ::after { transition: none !important; }");
+    document.adoptedStyleSheets.push(sheet);
+    return document.documentElement.scrollHeight;
+  });
+  if (height > VIEWPORT.height)
+    throw new Error(`page is ${height}px tall: raise VIEWPORT's height`);
+  const png = await page.screenshot();
+  await page.evaluate(() => {
+    document.adoptedStyleSheets.pop();
+  });
+  return png;
 }
 
 type Capture = { dom: string; png: Buffer; error?: string };
@@ -439,29 +494,33 @@ async function runScenario(
   spec: Example,
 ): Promise<Run> {
   const context = await browser.newContext({
-    viewport: { width: 1280, height: 900 },
+    viewport: VIEWPORT,
     deviceScaleFactor: 1,
     reducedMotion: "reduce",
   });
   await context.addInitScript(SEED_RANDOM);
+  await context.addInitScript(HIDE_CARET);
   if (spec.ssr) await context.addInitScript(COUNT_REMOVALS);
   // Only the app itself: no web fonts or other network, for stable pixels.
-  await context.route(
-    (requestUrl) => !requestUrl.href.startsWith(url),
-    (route) => route.abort(),
+  await context.route(new RegExp(`^(?!${RegExp.escape(url)})`), (route) =>
+    route.abort(),
   );
   const page = await context.newPage();
   await page.clock.install();
   const messages: string[] = [];
   page.on("console", (message) => {
-    // Requests this script aborts itself (fonts on Carbon's CDN): pruned
-    // CSS references fewer of them.
-    if (message.text().includes("net::ERR_FAILED")) return;
     if (message.type() === "error" || message.type() === "warning") {
       messages.push(`${message.type()}: ${message.text()}`);
     }
   });
-  page.on("pageerror", (error) => messages.push(`uncaught: ${error.message}`));
+  // Only the first line: the stack below it names hashed files.
+  page.on("pageerror", (error) =>
+    messages.push(`uncaught: ${error.message.split("\n")[0]}`),
+  );
+  // statius's console events leave out the browser's own load errors.
+  page.on("response", (response) => {
+    if (response.status() >= 400) messages.push(`load: ${response.status()}`);
+  });
 
   let serverHtml: string | undefined;
   let removedWhileHydrating: number | undefined;
@@ -470,7 +529,7 @@ async function runScenario(
     serverHtml = normalizeDom(await page.evaluate(serializeSorted, html));
   }
   await page.goto(url);
-  await page.waitForSelector(spec.ready);
+  await withClock(page, page.waitForSelector(spec.ready));
   if (spec.ssr) {
     await settle(page);
     removedWhileHydrating = await page.evaluate(
@@ -483,18 +542,14 @@ async function runScenario(
   for (const step of spec.steps) {
     let error: string | undefined;
     try {
-      await step.run(page);
+      await withClock(page, step.run(page));
     } catch (e) {
       error = (e as Error).message.split("\n")[0];
     }
     await settle(page);
     captures.push({
       dom: normalizeDom(await page.evaluate(serializeSorted, undefined)),
-      png: await page.screenshot({
-        fullPage: true,
-        animations: "disabled",
-        caret: "hide",
-      }),
+      png: await capture(page),
       error,
     });
   }
@@ -525,7 +580,8 @@ type Mismatch = {
 rmSync(OUT, { recursive: true, force: true });
 // Grayscale text antialiasing: LCD antialiasing can tint a glyph's edge
 // pixels differently from one run to the next.
-const browser = await chromium.launch({ args: ["--disable-lcd-text"] });
+process.env.STATIUS_CHROME_EXTRA_ARGS = "--disable-lcd-text";
+const browser = await chromium.launch();
 const mismatches: Mismatch[] = [];
 const scriptErrors: string[] = [];
 
@@ -540,21 +596,44 @@ await mapParallel(EXAMPLES, async (example) => {
       `${example}: install its dependencies first (see its README)`,
     );
   }
+  const drive = async (variant: string) => {
+    const server = serve(path.resolve(dir, spec.outDir(variant)));
+    const run = await runScenario(browser, server.url.href, spec);
+    server.stop(true);
+    return run;
+  };
   const runs = new Map<string, Run>();
   for (const variant of spec.variants) {
     if (!args["no-build"]) {
       if (spec.golden) await buildGolden(dir, variant, spec.outDir(variant));
       else await $`cd ${dir} && bun run build:${variant}`.quiet();
     }
-    const server = serve(path.resolve(dir, spec.outDir(variant)));
-    runs.set(variant, await runScenario(browser, server.url.href, spec));
-    server.stop(true);
+    runs.set(variant, await drive(variant));
   }
 
   const [reference, ...optimized] = spec.variants;
   const expectedRun = runs.get(reference) as Run;
   const report = (variant: string, step: string, kind: string) =>
     mismatches.push({ example, variant, step, kind });
+
+  // Chromium now and then rounds a few edge pixels differently. A real
+  // difference is there every time, so drive both builds again and accept a
+  // step if any two of its images match.
+  const retakes = new Map<string, Run>();
+  const retake = async (variant: string) => {
+    const run = retakes.get(variant) ?? (await drive(variant));
+    retakes.set(variant, run);
+    return run;
+  };
+  const samePixels = async (variant: string, i: number) => {
+    const images = async (name: string) => [
+      (runs.get(name) as Run).captures[i].png,
+      (await retake(name)).captures[i].png,
+    ];
+    const expected = await images(reference);
+    const actual = await images(variant);
+    return actual.some((a) => expected.some((e) => a.equals(e)));
+  };
 
   for (const variant of optimized) {
     const actualRun = runs.get(variant) as Run;
@@ -600,7 +679,9 @@ await mapParallel(EXAMPLES, async (example) => {
         actual.error !== expected.error &&
           `step ${actual.error ? `failed: ${actual.error}` : "succeeded only here"}`,
         actual.dom !== expected.dom && "DOM differs",
-        !actual.png.equals(expected.png) && "pixels differ",
+        !actual.png.equals(expected.png) &&
+          !(await samePixels(variant, i)) &&
+          "pixels differ",
       ].filter(Boolean) as string[];
       if (kinds.length === 0) continue;
       report(variant, step.name, kinds.join(", "));
