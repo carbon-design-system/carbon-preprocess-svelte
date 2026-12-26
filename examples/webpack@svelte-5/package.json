@@ -12,9 +12,9 @@
     "carbon-preprocess-svelte": "link:carbon-preprocess-svelte",
     "css-loader": "latest",
     "mini-css-extract-plugin": "latest",
-    "svelte": "^5.57.2",
+    "svelte": "^5.63.0",
     "svelte-loader": "latest",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "webpack": "latest",
     "webpack-cli": "latest",
     "webpack-dev-server": "latest"

@@ -13,8 +13,8 @@
     "@rspack/dev-server": "latest",
     "carbon-components-svelte": "latest",
     "carbon-preprocess-svelte": "link:carbon-preprocess-svelte",
-    "svelte": "^5.57.2",
+    "svelte": "^5.63.0",
     "svelte-loader": "latest",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

@@ -47,8 +47,8 @@
     "@sveltejs/vite-plugin-svelte": "latest",
     "carbon-components-svelte": "latest",
     "carbon-preprocess-svelte": "link:carbon-preprocess-svelte",
-    "svelte": "^5.57.2",
-    "typescript": "^7.0.2",
+    "svelte": "^5.63.0",
+    "typescript": "^7.1.2",
     "vite": "latest"
   }
 }

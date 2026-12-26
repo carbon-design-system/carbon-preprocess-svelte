@@ -1,111 +1,111 @@
 {
   "astro": {
     "default": {
-      "file": "_astro/App.*.css",
-      "before_kb": 773.1,
-      "after_kb": 27.1,
-      "reduction_percent": 96
+      "file": "_astro/index.*.css",
+      "before_kb": 782.9,
+      "after_kb": 42.7,
+      "reduction_percent": 95
     },
     "optimized": {
-      "file": "_astro/App.*.css",
-      "before_kb": 773.1,
-      "after_kb": 27.1,
+      "file": "_astro/index.*.css",
+      "before_kb": 782.9,
+      "after_kb": 28.3,
       "reduction_percent": 96
     }
   },
   "rolldown": {
     "default": {
       "file": "bundle-*.css",
-      "before_kb": 773.8,
-      "after_kb": 27.2,
+      "before_kb": 783.7,
+      "after_kb": 28.3,
       "reduction_percent": 96
     },
     "optimized": {
       "file": "bundle-*.css",
-      "before_kb": 773.8,
-      "after_kb": 27.2,
+      "before_kb": 783.7,
+      "after_kb": 28.3,
       "reduction_percent": 96
     }
   },
   "rollup": {
     "default": {
       "file": "bundle-*.css",
-      "before_kb": 773.8,
-      "after_kb": 27.2,
+      "before_kb": 783.7,
+      "after_kb": 28.3,
       "reduction_percent": 96
     },
     "optimized": {
       "file": "bundle-*.css",
-      "before_kb": 773.8,
-      "after_kb": 27.2,
+      "before_kb": 783.7,
+      "after_kb": 28.3,
       "reduction_percent": 96
     }
   },
   "rspack": {
     "default": {
       "file": "build/bundle.*.css",
-      "before_kb": 1912.2,
-      "after_kb": 38.8,
-      "reduction_percent": 98
+      "before_kb": 2058.6,
+      "after_kb": 52.7,
+      "reduction_percent": 97
     },
     "optimized": {
       "file": "build/bundle.*.css",
-      "before_kb": 1912.2,
-      "after_kb": 38.8,
-      "reduction_percent": 98
+      "before_kb": 2058.6,
+      "after_kb": 52.7,
+      "reduction_percent": 97
     }
   },
   "sveltekit": {
     "file": "_app/immutable/assets/2.*.css",
-    "before_kb": 772.5,
-    "after_kb": 27.1,
+    "before_kb": 782.3,
+    "after_kb": 28.3,
     "reduction_percent": 96
   },
   "sveltekit-matrix@svelte-5": {
     "css": {
       "file": "_app/immutable/assets/2.*.css",
-      "before_kb": 772.7,
-      "after_kb": 165.2,
+      "before_kb": 782.5,
+      "after_kb": 160.8,
       "reduction_percent": 79
     },
     "full": {
       "file": "_app/immutable/assets/2.*.css",
-      "before_kb": 772.7,
-      "after_kb": 165.2,
+      "before_kb": 782.5,
+      "after_kb": 160.8,
       "reduction_percent": 79
     }
   },
   "vite": {
     "file": "assets/index-*.css",
-    "before_kb": 774.7,
-    "after_kb": 27.4,
+    "before_kb": 784.6,
+    "after_kb": 28.6,
     "reduction_percent": 96
   },
   "vite-matrix@svelte-4": {
     "css": {
       "file": "assets/index-*.css",
-      "before_kb": 774.9,
-      "after_kb": 166.3,
+      "before_kb": 784.8,
+      "after_kb": 161.9,
       "reduction_percent": 79
     },
     "full": {
       "file": "assets/index-*.css",
-      "before_kb": 774.9,
-      "after_kb": 166.3,
+      "before_kb": 784.8,
+      "after_kb": 161.9,
       "reduction_percent": 79
     }
   },
   "vite-matrix@svelte-5": {
     "css": {
       "file": "assets/index-*.css",
-      "before_kb": 772.7,
-      "after_kb": 165.2,
+      "before_kb": 782.5,
+      "after_kb": 160.8,
       "reduction_percent": 79
     },
     "full": {
       "file": "assets/index-*.css",
-      "before_kb": 772.7,
-      "after_kb": 165.2,
+      "before_kb": 782.5,
+      "after_kb": 160.8,
       "reduction_percent": 79
     }
   },
@@ -118,102 +118,102 @@
   "vite@svelte-5": {
     "composed-modal-bundle": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 37.6,
-      "reduction_percent": 95
+      "before_kb": 782.3,
+      "after_kb": 27.2,
+      "reduction_percent": 97
     },
     "datatable-overflowmenu": {
       "file": "assets/index-*.css",
-      "before_kb": 772.6,
-      "after_kb": 35.3,
+      "before_kb": 782.4,
+      "after_kb": 35.4,
       "reduction_percent": 95
     },
     "datatable-toolbar": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 32.8,
+      "before_kb": 782.3,
+      "after_kb": 32.7,
       "reduction_percent": 96
     },
     "datepicker": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 32.6,
+      "before_kb": 782.3,
+      "after_kb": 32.7,
       "reduction_percent": 96
     },
     "dropdown": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 28.9,
+      "before_kb": 782.3,
+      "after_kb": 27.7,
       "reduction_percent": 96
     },
     "modal": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 37.4,
-      "reduction_percent": 95
+      "before_kb": 782.3,
+      "after_kb": 27,
+      "reduction_percent": 97
     },
     "multiselect": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 39.4,
+      "before_kb": 782.3,
+      "after_kb": 38.4,
       "reduction_percent": 95
     },
     "select-pagination": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 41.9,
-      "reduction_percent": 95
+      "before_kb": 782.3,
+      "after_kb": 31.1,
+      "reduction_percent": 96
     },
     "tabs-bundle": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 21.7,
+      "before_kb": 782.3,
+      "after_kb": 21.9,
       "reduction_percent": 97
     },
     "textinput": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 17,
+      "before_kb": 782.3,
+      "after_kb": 18,
       "reduction_percent": 98
     },
     "timepicker-bundle": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 21.3,
+      "before_kb": 782.3,
+      "after_kb": 22.3,
       "reduction_percent": 97
     },
     "uishell": {
       "file": "assets/index-*.css",
-      "before_kb": 772.5,
-      "after_kb": 21.8,
+      "before_kb": 782.3,
+      "after_kb": 22.9,
       "reduction_percent": 97
     }
   },
   "webpack": {
     "default": {
       "file": "build/bundle.*.css",
-      "before_kb": 773.8,
-      "after_kb": 27.2,
+      "before_kb": 783.7,
+      "after_kb": 28.3,
       "reduction_percent": 96
     },
     "optimized": {
       "file": "build/bundle.*.css",
-      "before_kb": 773.8,
-      "after_kb": 27.2,
+      "before_kb": 783.7,
+      "after_kb": 28.3,
       "reduction_percent": 96
     }
   },
   "webpack@svelte-5": {
     "default": {
       "file": "build/bundle.*.css",
-      "before_kb": 773.8,
-      "after_kb": 27.2,
+      "before_kb": 783.7,
+      "after_kb": 28.3,
       "reduction_percent": 96
     },
     "optimized": {
       "file": "build/bundle.*.css",
-      "before_kb": 773.8,
-      "after_kb": 27.2,
+      "before_kb": 783.7,
+      "after_kb": 28.3,
       "reduction_percent": 96
     }
   }
