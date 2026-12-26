@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { $ } from "bun";
 import { name } from "../package.json";
+import { mapParallel } from "../scripts/parallel";
 
 const SNAPSHOT_PATH = join(import.meta.dirname, "__snapshots__/e2e.json");
 const UPDATE_SNAPSHOTS = process.env.UPDATE_SNAPSHOTS === "true";
@@ -53,12 +54,16 @@ type BuildRun = {
   warnings: string[];
 };
 
-/** Runs a package script. Not `.text()`: it drops stderr, where warnings land. */
+/**
+ * Runs a package script, printing its output once it ends, since examples
+ * build at the same time. Not `.text()`: it drops stderr, where warnings land.
+ */
 async function runBuild(dir: string, script: string): Promise<BuildRun> {
   const result = await $`cd ${dir} && bun run ${script}`.nothrow().quiet();
   const stdout = result.stdout.toString();
   const stderr = result.stderr.toString();
-  console.log(stdout);
+  const rule = "=".repeat(60);
+  console.log(`\n${rule}\n${dir}: ${script}\n${rule}\n${stdout}`);
   if (stderr) console.error(stderr);
 
   if (result.exitCode !== 0) {
@@ -302,7 +307,6 @@ async function buildMultiEntry(
       : undefined;
 
   for (const entry of entries) {
-    console.log(`\n--- entry: ${entry} ---\n`);
     const { stdout, warnings } = await runBuild(dir, `build:${entry}`);
 
     const label = `${exampleName}/${entry}`;
@@ -352,12 +356,6 @@ async function buildExample(
   newSnapshots: Snapshots,
 ): Promise<BuildOutcome[]> {
   const exampleName = dir.replace("examples/", "");
-  console.log(`\n${"=".repeat(60)}`);
-  console.log(`Building: ${exampleName}`);
-  console.log("=".repeat(60));
-
-  await $`cd ${dir} && bun link ${name} && bun install`;
-
   const entries = loadEntryManifest(dir);
   if (entries) {
     return buildMultiEntry(dir, exampleName, entries, snapshots, newSnapshots);
@@ -393,9 +391,14 @@ async function main() {
   }
 
   for (const dir of examples) {
-    const outcomes = await buildExample(dir, snapshots, newSnapshots);
-    results.push(...outcomes);
+    console.log(`\nInstalling: ${dir}`);
+    await $`cd ${dir} && bun link ${name} && bun install`;
   }
+
+  const outcomes = await mapParallel(examples, (dir) =>
+    buildExample(dir, snapshots, newSnapshots),
+  );
+  results.push(...outcomes.flat());
 
   console.log(`\n${"=".repeat(60)}`);
   console.log("CSS Optimization Snapshot Results");
