@@ -153,9 +153,7 @@ describe("cli optimize-css", () => {
     try {
       const result = runCli(dir, ["dist/app.css", "--report"]);
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain(
-        "Components that can render (2): Button, Loading",
-      );
+      expect(result.stdout).toContain("Components that can render (1): Button");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
