@@ -177,7 +177,7 @@ Other Svelte frameworks (Routify, …) run Vite under the hood, so the Vite exam
 bun run test:e2e:update
 ```
 
-`bun run upgrade-examples` takes the in-range updates in each example. Some pins are deliberate, so don't chase `bun outdated` past them: Svelte 4, Vite 5 and Carbon 0.85 are the test matrix. TypeScript 7 has no JS compiler API, and two things still call it: `svelte-preprocess`, which the `webpack` example needs for Svelte 4's `lang="ts"`, and SvelteKit 3. So those two stay on TypeScript 6 and 5.9.
+`bun run upgrade-examples` takes the in-range updates in each example. Some pins are deliberate, so don't chase `bun outdated` past them: Svelte 4, Vite 5 and Carbon 0.85 are the test matrix. The `webpack` example stays on TypeScript 6: it needs `svelte-preprocess` for Svelte 4's `lang="ts"`, which doesn't support TypeScript 7.
 
 ### Against a Carbon checkout
 

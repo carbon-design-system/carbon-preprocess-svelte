@@ -13,7 +13,7 @@
     "astro": "latest",
     "carbon-components-svelte": "latest",
     "carbon-preprocess-svelte": "link:carbon-preprocess-svelte",
-    "svelte": "^5.57.2",
+    "svelte": "^5.63.0",
     "typescript": "latest"
   }
 }
