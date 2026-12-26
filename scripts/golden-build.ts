@@ -20,6 +20,38 @@ export const GOLDEN_VARIANTS = ["baseline", "css", "full"];
 
 const SVELTE_FILE = /\.svelte$/;
 const SVELTE_MODULE = /\.svelte\.[jt]s$/;
+const NODE_MODULES = /[\\/]node_modules[\\/]/;
+
+type Compiled = ReturnType<typeof compile>["js"];
+
+const compiled = new Map<string, Promise<Compiled>>();
+
+/**
+ * A `.svelte` file's client JS, its styles injected. Kept by source: the
+ * golden apps' builds share most of Carbon's components, and compiling
+ * them again took most of each build.
+ */
+export function compileSvelte(code: string, file: string): Promise<Compiled> {
+  const key = `${file}\0${code}`;
+  let result = compiled.get(key);
+  if (!result) {
+    result = compileFile(code, file);
+    compiled.set(key, result);
+  }
+  return result;
+}
+
+async function compileFile(code: string, file: string): Promise<Compiled> {
+  // Carbon's own components need no rewriting.
+  const source = NODE_MODULES.test(file)
+    ? code
+    : (await preprocess(code, [optimizeImports()], { filename: file })).code;
+  return compile(source, {
+    filename: file,
+    generate: "client",
+    css: "injected",
+  }).js;
+}
 
 /** Compiles `.svelte` files for Vite, with their styles injected. */
 export function goldenSvelte(): Plugin {
@@ -28,16 +60,7 @@ export function goldenSvelte(): Plugin {
     async transform(code, id) {
       const file = id.split("?")[0];
       if (SVELTE_FILE.test(file)) {
-        // Carbon's own components need no rewriting.
-        const source = file.includes(`${path.sep}node_modules${path.sep}`)
-          ? code
-          : (await preprocess(code, [optimizeImports()], { filename: file }))
-              .code;
-        const { js } = compile(source, {
-          filename: file,
-          generate: "client",
-          css: "injected",
-        });
+        const js = await compileSvelte(code, file);
         return { code: js.code, map: js.map };
       }
       // Vite has already stripped the TypeScript of `cart.svelte.ts`.
