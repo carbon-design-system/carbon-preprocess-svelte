@@ -44,7 +44,8 @@ import {
   collectedEngine,
   optimizeCssWithReport,
 } from "../src/plugins/create-optimized-css";
-import { buildCases, caseSource } from "./prop-aware-cases";
+import { buildCases, type Case, caseSource } from "./prop-aware-cases";
+import { parseShard, runSharded } from "./shards";
 
 // Components that schedule DOM work after an SSR render (`tick().then(…)`)
 // reject outside the browser; that's not what this script measures.
@@ -72,6 +73,8 @@ const { values: args } = parseArgs({
     seed: { type: "string", default: "1" },
     // Sanity check of this script: prune every Carbon class. Expect UNSOUND.
     control: { type: "boolean" },
+    // Set by `runSharded` on the processes it starts.
+    shard: { type: "string" },
   },
 });
 
@@ -82,7 +85,8 @@ const carbonSrc = path.join(carbonRoot, "src");
 const carbon = libraryAt(CARBON, carbonRoot).components;
 const css = readFileSync(path.join(carbonRoot, "css/white.css"), "utf8");
 
-rmSync(OUT, { recursive: true, force: true });
+const shard = parseShard(args.shard);
+if (!shard) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
 const cases = buildCases({
@@ -99,6 +103,7 @@ const names = new Set(cases.flatMap((c) => c.components));
 // ---------- evaluation ----------
 
 const CLASS_ATTR = /class="([^"]*)"/g;
+const WHITESPACE = /\s+/;
 
 /** Each selector in `source`, with the Carbon classes it requires. */
 function selectors(source: string): Map<string, string[]> {
@@ -115,11 +120,6 @@ function selectors(source: string): Map<string, string[]> {
   });
   return result;
 }
-
-const baselineCache = new Map<
-  string,
-  { css: string; selectors: Map<string, string[]> }
->();
 
 type Outcome = {
   id: string;
@@ -179,12 +179,17 @@ function readsAny(source: string, props: ReadonlySet<string>): boolean {
   return false;
 }
 
-const outcomes: Outcome[] = [];
-let n = 0;
 const started = performance.now();
+let checked = false;
 
-for (const testCase of cases) {
-  n++;
+/** `collectedEngine`, checking Carbon's files for changes only once. */
+function engineFor(...input: Parameters<typeof collectedEngine>) {
+  const engine = { ...collectedEngine(...input), recheck: !checked };
+  checked = true;
+  return engine;
+}
+
+async function evaluate(testCase: Case, n: number): Promise<Outcome> {
   const file = testCase.file ?? path.join(OUT, `case-${n}.svelte`);
   const code = caseSource(testCase, carbon);
   if (!testCase.file) writeFileSync(file, code);
@@ -195,17 +200,16 @@ for (const testCase of cases) {
     const { body } = render(App, { props: {} });
     rendered = new Set();
     for (const match of body.matchAll(CLASS_ATTR)) {
-      for (const cls of match[1].split(/\s+/)) {
+      for (const cls of match[1].split(WHITESPACE)) {
         if (cls.startsWith("bx--")) rendered.add(`.${cls}`);
       }
     }
   } catch (error) {
-    outcomes.push({
+    return {
       id: testCase.id,
       status: "render-error",
       error: String(error).slice(0, 200),
-    });
-    continue;
+    };
   }
 
   const result = await analyzeFiles({
@@ -217,42 +221,35 @@ for (const testCase of cases) {
     options: {},
   });
   if ("warning" in result) {
-    outcomes.push({
+    return {
       id: testCase.id,
       status: "analysis-error",
       error: result.warning,
-    });
-    continue;
+    };
   }
 
-  // Per case: the baseline reads the app's code too.
-  const baselineKey = `${n}`;
-  let today = baselineCache.get(baselineKey);
-  if (today === undefined) {
-    // The baseline: every component excluded, rendered with any props, so
-    // only what nothing renders goes.
-    const open = await analyzeFiles({
-      library: CARBON,
-      failure: CSS_FAILURE,
-      projectRoot: ROOT,
-      files: [{ file, code }],
-      components: testCase.components,
-      options: { exclude: [...carbon.keys()] },
-    });
-    if ("warning" in open) throw new Error(open.warning);
-    const todayCss = optimizeCssWithReport({
-      source: css,
-      analysis: open,
-      engine: collectedEngine(open, analyzer, ROOT, [{ code }]),
-    }).css;
-    today = { css: todayCss, selectors: selectors(todayCss) };
-    baselineCache.set(baselineKey, today);
-  }
+  // The baseline: every component excluded, rendered with any props, so
+  // only what nothing renders goes. Per case, as it reads the app's code too.
+  const open = await analyzeFiles({
+    library: CARBON,
+    failure: CSS_FAILURE,
+    projectRoot: ROOT,
+    files: [{ file, code }],
+    components: testCase.components,
+    options: { exclude: [...carbon.keys()] },
+  });
+  if ("warning" in open) throw new Error(open.warning);
+  const todayCss = optimizeCssWithReport({
+    source: css,
+    analysis: open,
+    engine: engineFor(open, analyzer, ROOT, [{ code }]),
+  }).css;
+  const today = { css: todayCss, selectors: selectors(todayCss) };
   const propAware = optimizeCssWithReport({
     source: css,
     analysis: args.control ? { ...result, isPruned: () => true } : result,
     // svelte-prune's pruner, as the plugins run it.
-    engine: collectedEngine(result, analyzer, ROOT, [{ code }]),
+    engine: engineFor(result, analyzer, ROOT, [{ code }]),
   }).css;
 
   // The baseline must keep every rule the app's rendered classes match.
@@ -289,7 +286,7 @@ for (const testCase of cases) {
       }
     }
   }
-  outcomes.push({
+  return {
     id: testCase.id,
     status: lost.length > 0 ? "unsound" : "sound",
     todayBytes: Buffer.byteLength(today.css),
@@ -297,13 +294,10 @@ for (const testCase of cases) {
     lost: lost.length > 0 ? lost : undefined,
     unread: unread.length > 0 ? unread : undefined,
     defaultLost: defaultLost.length > 0 ? defaultLost : undefined,
-  });
-  if (n % 100 === 0) {
-    console.log(
-      `  ${n}/${cases.length} (${((performance.now() - started) / 1000).toFixed(0)}s)`,
-    );
-  }
+  };
 }
+
+const outcomes = await runSharded(cases, shard, evaluate);
 
 // ---------- summary ----------
 
