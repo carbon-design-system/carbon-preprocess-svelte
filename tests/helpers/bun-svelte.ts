@@ -1,13 +1,10 @@
-import { compile, compileModule, preprocess } from "svelte/compiler";
+import { compileModule } from "svelte/compiler";
 import type { BunPlugin } from "bun";
-import {
-  type CarbonBunPlugin,
-  optimizeImports,
-} from "carbon-preprocess-svelte";
+import type { CarbonBunPlugin } from "carbon-preprocess-svelte";
+import { compileSvelte } from "../../scripts/golden-build";
 
 const SVELTE_FILE = /\.svelte$/;
 const SVELTE_MODULE = /\.svelte\.ts$/;
-const NODE_MODULES = /[\\/]node_modules[\\/]/;
 
 /**
  * Compiles `.svelte` files for `Bun.build`, with their styles injected,
@@ -19,18 +16,10 @@ export function bunSvelte(carbon?: CarbonBunPlugin): BunPlugin {
     name: "test:svelte",
     setup(build) {
       build.onLoad({ filter: SVELTE_FILE }, async ({ path }) => {
-        let source = carbon?.load(path)?.code ?? (await Bun.file(path).text());
-        if (!NODE_MODULES.test(path)) {
-          source = (
-            await preprocess(source, [optimizeImports()], { filename: path })
-          ).code;
-        }
-        const { js } = compile(source, {
-          filename: path,
-          generate: "client",
-          css: "injected",
-        });
-        return { contents: js.code, loader: "js" };
+        const source =
+          carbon?.load(path)?.code ?? (await Bun.file(path).text());
+        const { code } = await compileSvelte(source, path);
+        return { contents: code, loader: "js" };
       });
       build.onLoad({ filter: SVELTE_MODULE }, async ({ path }) => {
         const ts = new Bun.Transpiler({ loader: "ts" });
