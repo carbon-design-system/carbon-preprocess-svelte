@@ -69,7 +69,19 @@ rules = { "no-await-in-loop" = "off" }
 [svelte-lint]
 # `svelte/compiler`: the compiler's own warnings, such as a scoped selector
 # that matches nothing, which Svelte drops from the CSS without a word.
-rules = { "svelte/require-each-key" = "off", "svelte/compiler" = "error" }
+# The golden apps are written the way Carbon apps are, legacy syntax included,
+# so its deprecations stay off.
+[svelte-lint.rules]
+"svelte/require-each-key" = "off"
+"svelte/compiler" = "error"
+"svelte/action_deprecated" = "off"
+"svelte/class_directive_deprecated" = "off"
+"svelte/event_directive_deprecated" = "off"
+"svelte/legacy_mode_deprecated" = "off"
+"svelte/slot_attribute_deprecated" = "off"
+"svelte/slot_element_deprecated" = "off"
+"svelte/svelte_component_deprecated" = "off"
+"svelte/svelte_fragment_deprecated" = "off"
 
 [fmt]
 # Markdown and YAML stay hand-formatted. Fixtures are inputs the tests

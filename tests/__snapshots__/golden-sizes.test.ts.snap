@@ -3,16 +3,16 @@
 exports[`golden app sizes admin-dashboard 1`] = `
 {
   "baseline": {
-    "css_kb": 754.63,
-    "js_kb": 337.53,
+    "css_kb": 764.21,
+    "js_kb": 343.79,
   },
   "css": {
-    "css_kb": 114.58,
-    "js_kb": 337.53,
+    "css_kb": 105.77,
+    "js_kb": 343.79,
   },
   "full": {
-    "css_kb": 114.58,
-    "js_kb": 208.81,
+    "css_kb": 105.77,
+    "js_kb": 215.09,
   },
 }
 `;
@@ -20,16 +20,16 @@ exports[`golden app sizes admin-dashboard 1`] = `
 exports[`golden app sizes signup-wizard 1`] = `
 {
   "baseline": {
-    "css_kb": 754.63,
-    "js_kb": 263.27,
+    "css_kb": 764.21,
+    "js_kb": 268.23,
   },
   "css": {
-    "css_kb": 79.61,
-    "js_kb": 263.27,
+    "css_kb": 80.94,
+    "js_kb": 268.23,
   },
   "full": {
-    "css_kb": 79.61,
-    "js_kb": 179.74,
+    "css_kb": 80.94,
+    "js_kb": 185.72,
   },
 }
 `;
@@ -37,16 +37,16 @@ exports[`golden app sizes signup-wizard 1`] = `
 exports[`golden app sizes docs-site 1`] = `
 {
   "baseline": {
-    "css_kb": 754.63,
-    "js_kb": 214.86,
+    "css_kb": 764.21,
+    "js_kb": 220.28,
   },
   "css": {
-    "css_kb": 70.05,
-    "js_kb": 214.86,
+    "css_kb": 68.56,
+    "js_kb": 220.28,
   },
   "full": {
-    "css_kb": 70.05,
-    "js_kb": 143.75,
+    "css_kb": 68.56,
+    "js_kb": 149.88,
   },
 }
 `;
@@ -54,16 +54,16 @@ exports[`golden app sizes docs-site 1`] = `
 exports[`golden app sizes product-catalog 1`] = `
 {
   "baseline": {
-    "css_kb": 754.63,
-    "js_kb": 362.14,
+    "css_kb": 764.21,
+    "js_kb": 370.76,
   },
   "css": {
-    "css_kb": 109.1,
-    "js_kb": 362.14,
+    "css_kb": 106.6,
+    "js_kb": 370.76,
   },
   "full": {
-    "css_kb": 109.1,
-    "js_kb": 223.78,
+    "css_kb": 106.6,
+    "js_kb": 227.8,
   },
 }
 `;
