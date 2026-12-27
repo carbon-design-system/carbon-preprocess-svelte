@@ -46,7 +46,7 @@
     "test:e2e": "bun tests/test-e2e.ts",
     "test:e2e:update": "UPDATE_SNAPSHOTS=true bun tests/test-e2e.ts",
     "snapshots:from-ci": "bun scripts/snapshots-from-ci.ts",
-    "bench": "bun bench/run.ts",
+    "bench": "ostia bench bench/*.bench.ts",
     "typecheck": "bun check",
     "typecheck:svelte": "svelte-typecheck --workspace golden --no-tsconfig --checker bun --diagnostic-sources js --fail-on-warnings",
     "lint:all": "bun fmt && bun lint --fix && svelte-lint --fix",
