@@ -121,6 +121,18 @@ function definedNames(
   return names;
 }
 
+// For the fingerprint of what the pruning depends on, so another Carbon
+// install changes the chunk hashes; `[]` if the stylesheet can't be read.
+// Every theme defines the same classes, so one stylesheet lists them.
+export function carbonStylesheetClasses(root: string): string[] {
+  const names =
+    definedNames(["carbon-components-svelte/css/all.css"], root) ??
+    definedNames(["carbon-components-svelte/css/white.css"], root);
+  return [...(names?.classes ?? [])].map(
+    (cls) => `.${cls.replaceAll("\\", "")}`,
+  );
+}
+
 // Whether every Carbon class and property `css` has is one `names`
 // holds; the `includes` checks skip the scan for CSS with no Carbon in it.
 function covers(names: DefinedNames, css: string): boolean {
