@@ -231,7 +231,6 @@ export function createCarbonOptimizer(
   async function pruneCss(
     modules: CarbonBuildModule[],
     build: CarbonBuild,
-    rewritten: number,
   ): Promise<{ css: Record<string, string>; logged: boolean }> {
     const css = { ...build.css };
     const skip = { css, logged: false };
@@ -400,7 +399,7 @@ export function createCarbonOptimizer(
     async finish(build) {
       const modules = [...build.modules];
       checkComponents(modules);
-      const { css, logged } = await pruneCss(modules, build, rewritten);
+      const { css, logged } = await pruneCss(modules, build);
       if (rewritten > 0 && !logged) logSummary({ assets: [], rewritten });
       return css;
     },
