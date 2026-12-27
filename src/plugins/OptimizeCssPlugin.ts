@@ -7,16 +7,9 @@ import {
   type WebpackConnection,
   type WebpackModule,
 } from "svelte-prune/internal";
-import type { UsageCollector } from "svelte-prune/internal/analysis";
-import { CARBON, CSS_FAILURE } from "../carbon-library";
-import { LOG_PREFIX } from "../constants";
-import {
-  errorMessage,
-  isCarbonSvelteImport,
-  isCssFile,
-  isScannableModule,
-} from "../utils";
-import { prepareCssPruning } from "./css-pruning";
+import { CARBON } from "../carbon-library";
+import { isCarbonSvelteImport, isCssFile, isScannableModule } from "../utils";
+import { createCollector, prepareCssPruning } from "./css-pruning";
 import { bundledStylesheets } from "./carbon-style-pruner";
 import { contentScanWarning, NO_CARBON_IMPORTS } from "./messages";
 import { optimizeAssets } from "./optimize-assets";
@@ -250,19 +243,12 @@ export class OptimizeCssPlugin {
               collect: shared
                 ? undefined
                 : async () => {
-                    let collector: UsageCollector | undefined;
-                    try {
-                      collector = analyzer.createUsageCollector(
-                        CARBON,
-                        compiler.context,
-                        CSS_FAILURE,
-                      );
-                    } catch (error) {
-                      warn(
-                        `${LOG_PREFIX} Carbon CSS is left unpruned in this build (${errorMessage(error)}).`,
-                      );
-                      return undefined;
-                    }
+                    const collector = createCollector(
+                      analyzer,
+                      compiler.context,
+                      warn,
+                    );
+                    if (!collector) return undefined;
                     for (const [resource, code] of analyzedModules) {
                       collector.add(resource, code);
                     }

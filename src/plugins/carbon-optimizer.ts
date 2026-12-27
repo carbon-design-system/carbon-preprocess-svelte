@@ -6,17 +6,16 @@ import {
   type LibraryImport,
   libraryPaths,
 } from "svelte-prune/internal";
-import { CARBON, CSS_FAILURE, SPECIALIZE_FAILURE } from "../carbon-library";
+import { CARBON, SPECIALIZE_FAILURE } from "../carbon-library";
 import { LOG_PREFIX } from "../constants";
 import {
-  errorMessage,
   isCarbonSvelteImport,
   isCssFile,
   isScannableModule,
   stripQuery,
 } from "../utils";
 import { bundledStylesheets } from "./carbon-style-pruner";
-import { prepareCssPruning } from "./css-pruning";
+import { createCollector, prepareCssPruning } from "./css-pruning";
 import { contentScanWarning, NO_CARBON_IMPORTS } from "./messages";
 import { optimizeAssets } from "./optimize-assets";
 import { logSummary } from "./print-diff";
@@ -316,16 +315,7 @@ export function createCarbonOptimizer(
       collect:
         loaded && !shared
           ? async () => {
-              const collector = (() => {
-                try {
-                  return loaded.createUsageCollector(CARBON, root, CSS_FAILURE);
-                } catch (error) {
-                  warn(
-                    `${LOG_PREFIX} Carbon CSS is left unpruned in this build (${errorMessage(error)}).`,
-                  );
-                  return undefined;
-                }
-              })();
+              const collector = createCollector(loaded, root, warn);
               if (!collector) return undefined;
               for (const { id, code } of sources) collector.add(id, code);
               return {

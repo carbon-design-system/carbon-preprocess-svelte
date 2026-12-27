@@ -8,10 +8,8 @@ import type {
 } from "svelte-prune/internal/analysis";
 import type { Plugin, Rollup } from "vite";
 import { version as OWN_VERSION } from "../../package.json";
-import { CARBON, CSS_FAILURE } from "../carbon-library";
-import { LOG_PREFIX } from "../constants";
+import { CARBON } from "../carbon-library";
 import {
-  errorMessage,
   isCarbonSvelteImport,
   isCssFile,
   isScannableModule,
@@ -20,7 +18,7 @@ import {
 } from "../utils";
 import type { BundlerPlugin } from "./bundler-plugin";
 import type { CssOptimizer, CssUsage } from "./create-optimized-css";
-import { prepareCssPruning } from "./css-pruning";
+import { createCollector, prepareCssPruning } from "./css-pruning";
 import { contentScanWarning, NO_CARBON_IMPORTS } from "./messages";
 import { optimizeAssets } from "./optimize-assets";
 import { logSummary } from "./print-diff";
@@ -391,15 +389,9 @@ export const optimizeCss = (options?: OptimizeCssOptions): BundlerPlugin => {
         shared = build && analyzer.siblingAnalysis(build, CARBON.name);
       }
       if (!shared && !collector) {
-        try {
-          collector = analyzer.createUsageCollector(CARBON, root, CSS_FAILURE);
-        } catch (error) {
-          if (!silent) {
-            this.warn(
-              `${LOG_PREFIX} Carbon CSS is left unpruned in this build (${errorMessage(error)}).`,
-            );
-          }
-        }
+        collector = createCollector(analyzer, root, (message) => {
+          if (!silent) this.warn(message);
+        });
       }
     },
     async buildEnd() {
