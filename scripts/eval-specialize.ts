@@ -61,9 +61,6 @@ const { values: args } = parseArgs({
     combos: { type: "string", default: "150" },
     json: { type: "string" },
     seed: { type: "string", default: "1" },
-    "empty-block": { type: "string" },
-    "skip-size": { type: "boolean" },
-    "no-drop": { type: "boolean" },
     // Unwrap branches known to run (Svelte 5 only).
     unwrap: { type: "boolean" },
     project: { type: "string" },
@@ -297,7 +294,6 @@ function firstDifference(a: string, b: string): string {
 
 const outcomes: Outcome[] = [];
 const started = performance.now();
-const emptyBlock = args["empty-block"];
 
 for (const [n, testCase] of cases.entries()) {
   let appFile: string;
@@ -348,11 +344,7 @@ for (const [n, testCase] of cases.entries()) {
   for (const key of result.analysis.liveComponents) {
     const scope = result.analysis.scopeFor(key);
     if (!scope) continue;
-    const specialized = specializeComponent(scope, {
-      emptyBlock,
-      dropUnused: !args["no-drop"],
-      unwrap: args.unwrap,
-    });
+    const specialized = specializeComponent(scope, { unwrap: args.unwrap });
     edits += specialized.edits;
     try {
       parse(specialized.code);
@@ -364,11 +356,7 @@ for (const [n, testCase] of cases.entries()) {
   for (const file of appUsage.closed) {
     const scope = appUsage.scopeFor(file);
     if (!scope) continue;
-    const specialized = specializeComponent(scope, {
-      emptyBlock,
-      dropUnused: !args["no-drop"],
-      unwrap: args.unwrap,
-    });
+    const specialized = specializeComponent(scope, { unwrap: args.unwrap });
     if (specialized.edits === 0) continue;
     edits += specialized.edits;
     appEdits += specialized.edits;
@@ -427,10 +415,8 @@ for (const [n, testCase] of cases.entries()) {
         ? undefined
         : firstDifference(original, specialized),
   };
-  if (!args["skip-size"]) {
-    outcome.before = await clientSize(appFile, new Map());
-    outcome.after = await clientSize(appFile, overrides);
-  }
+  outcome.before = await clientSize(appFile, new Map());
+  outcome.after = await clientSize(appFile, overrides);
   outcomes.push(outcome);
   if ((n + 1) % 100 === 0) {
     console.log(
