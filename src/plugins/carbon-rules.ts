@@ -26,7 +26,7 @@ const FLATPICKR_CLASS_NAMES = [
 const FLATPICKR_SELECTOR = new RegExp(
   `\\.(?:flatpickr-[A-Za-z0-9_-]+|${FLATPICKR_CLASS_NAMES.join("|")})(?![A-Za-z0-9_-])`,
 );
-const FLATPICKR_KEYFRAMES = new Set(["fpFadeInDown"]);
+const FLATPICKR_KEYFRAMES = "fpFadeInDown";
 
 export function isFlatpickrSelector(selector: string): boolean {
   return MAY_HAVE_FLATPICKR.test(selector) && FLATPICKR_SELECTOR.test(selector);
@@ -42,22 +42,14 @@ const MAY_HAVE_FLATPICKR = /[A-Z]|flatpickr|cur-month/;
 // selectors and keyframes, IBM Plex `@font-face` rules), so a stylesheet
 // with none of these is returned untouched without a parse.
 const OPTIMIZABLE_CSS = new RegExp(
-  `bx-|flatpickr|IBM Plex|${[...FLATPICKR_KEYFRAMES, ...FLATPICKR_CLASS_NAMES].join("|")}`,
+  `bx-|flatpickr|IBM Plex|${[FLATPICKR_KEYFRAMES, ...FLATPICKR_CLASS_NAMES].join("|")}`,
 );
 export function hasOptimizableCss(css: string): boolean {
   return OPTIMIZABLE_CSS.test(css);
 }
 
-export function isFlatpickrKeyframes(
-  name: string,
-  params: string,
-  options: { preserveFlatpickr: boolean },
-): boolean {
-  return (
-    !options.preserveFlatpickr &&
-    name === "keyframes" &&
-    FLATPICKR_KEYFRAMES.has(params)
-  );
+export function isFlatpickrKeyframes(name: string, params: string): boolean {
+  return name === "keyframes" && params === FLATPICKR_KEYFRAMES;
 }
 
 const IBM_PLEX_SANS_WEIGHTS = ["300", "400", "600"];

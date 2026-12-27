@@ -311,9 +311,8 @@ export function createCarbonStylePruner(
       },
       atRule(atRule) {
         if (
-          isFlatpickrKeyframes(atRule.name, atRule.params, {
-            preserveFlatpickr,
-          })
+          !preserveFlatpickr &&
+          isFlatpickrKeyframes(atRule.name, atRule.params)
         ) {
           removed++;
           return false;
