@@ -107,13 +107,13 @@ Both plugins and `createCarbonOptimizer` make their optimizer with `prepareCssPr
 
 The shared core is [`src/plugins/create-optimized-css.ts`](src/plugins/create-optimized-css.ts). Each entry point runs svelte-prune's usage analysis first (`createUsageCollector` in the plugins, fed every scannable module and the module graph's edges into Carbon; `analyzeFiles` in `optimizeCarbonCss` and the CLI, fed the `content` files), with the `exclude` and `assume` options (`usageOptions` in [`options.ts`](src/plugins/options.ts)). `checkRemovedOptions` there throws for `propAware`, removed in 0.14.0, so a JavaScript config that still sets it fails instead of pruning differently. `collectedEngine` turns the result into the pruner's inputs. If the analysis fails, the entry point warns and leaves Carbon CSS unpruned: a bigger stylesheet is safe, while pruning against a guess drops rules the installed markup still uses.
 
-The pruner is [`carbon-style-pruner.ts`](src/plugins/carbon-style-pruner.ts): svelte-prune's `libraryStylePruner` with Carbon's stylesheets and `keep` (`ALWAYS_ON_CLASSES` and `CONTEXT_ANCESTORS`), then Carbon's own passes from [`carbon-rules.ts`](src/plugins/carbon-rules.ts): the IBM Plex `@font-face` rules no component uses, and flatpickr and legacy `bx-` rules unless DatePicker renders. svelte-prune's pruner drops a selector when any class in it is one Carbon's stylesheets define and nothing can render, and drops the custom properties and `@keyframes` those stylesheets define that nothing reads. It reads custom properties from its files, so each entry point adds a synthetic file of the `--cds-*` names the build reads elsewhere ([`token-names.ts`](src/plugins/token-names.ts)): the bundle's scripts and markup, the other CSS assets, the `content` files. Without them (the CLI, `optimizeCarbonCss` without `sources`), the file holds a bare `--cds-`, which keeps every token. It reads only the Carbon stylesheets the build bundles as modules of their own (`bundledStylesheets`), or, for the CLI and `optimizeCarbonCss`, the ones the app's files import (`collectCarbonStylesheets`), and all of `css/*.css` when it can't tell which: parsing the 19 of Carbon 0.114 took most of its setup. Leaving one out is never wrong, only less pruned, since a class goes only if a stylesheet it reads defines it. So that nothing is pruned less than with all of them, a CSS file with a `bx--` class or a `--cds-`/`--ccs-` property those stylesheets don't define (one a CSS `@import` or a Sass build brought in) is pruned with all of them.
+The pruner is [`carbon-style-pruner.ts`](src/plugins/carbon-style-pruner.ts): svelte-prune's `libraryStylePruner` with Carbon's stylesheets and `keep` (`ALWAYS_ON_CLASSES` and `CONTEXT_ANCESTORS`), then Carbon's own passes from [`carbon-rules.ts`](src/plugins/carbon-rules.ts): the IBM Plex `@font-face` rules no component uses, and flatpickr's rules unless DatePicker renders. A pass of our own may only match names Carbon ships, never a pattern: matching every `bx-*` class as legacy Carbon removed Boxicons' rules ([#368](https://github.com/carbon-design-system/carbon-preprocess-svelte/pull/368)). The one legacy class is `LEGACY_CLASS`. svelte-prune's pruner drops a selector when any class in it is one Carbon's stylesheets define and nothing can render, and drops the custom properties and `@keyframes` those stylesheets define that nothing reads. It reads custom properties from its files, so each entry point adds a synthetic file of the `--cds-*` names the build reads elsewhere ([`token-names.ts`](src/plugins/token-names.ts)): the bundle's scripts and markup, the other CSS assets, the `content` files. Without them (the CLI, `optimizeCarbonCss` without `sources`), the file holds a bare `--cds-`, which keeps every token. It reads only the Carbon stylesheets the build bundles as modules of their own (`bundledStylesheets`), or, for the CLI and `optimizeCarbonCss`, the ones the app's files import (`collectCarbonStylesheets`), and all of `css/*.css` when it can't tell which: parsing the 19 of Carbon 0.114 took most of its setup. Leaving one out is never wrong, only less pruned, since a class goes only if a stylesheet it reads defines it. So that nothing is pruned less than with all of them, a CSS file with a `bx--` class or a `--cds-`/`--ccs-` property those stylesheets don't define (one a CSS `@import` or a Sass build brought in) is pruned with all of them.
 
-Both plugins and the CLI hand their CSS assets to [`optimize-assets.ts`](src/plugins/optimize-assets.ts), which runs the optimizer, writes results back, and prints the size log and report, so only the bundler hooks that collect inputs differ. Keep the two plugins in lockstep when you change behavior. The `report.removed` count suppresses the size-diff log when nothing was pruned ([#131](https://github.com/carbon-design-system/carbon-preprocess-svelte/pull/131)). `optimizeCarbonCss` in [`src/plugins/optimize-carbon-css.ts`](src/plugins/optimize-carbon-css.ts) is the bundler-agnostic wrapper over the same core, a one-call `createCarbonCssPruner`: the pruner reads `content` and `sources` once, and passes svelte-prune `recheck: false` after its first `prune`, so a docs build pruning one sheet per page reads Carbon once. Under Vite, `carbonStylesheetClasses` in [`carbon-style-pruner.ts`](src/plugins/carbon-style-pruner.ts) lists the classes Carbon's stylesheet defines for the chunk-hash fingerprint.
+Both plugins and the CLI hand their CSS assets to [`optimize-assets.ts`](src/plugins/optimize-assets.ts), which runs the optimizer, writes results back, and prints the size log and report, so only the bundler hooks that collect inputs differ. Keep the two plugins in lockstep when you change behavior. A file is written and listed only when its `removed` count is above 0, so the count must include everything the pruner drops ([#369](https://github.com/carbon-design-system/carbon-preprocess-svelte/pull/369)). `optimizeCarbonCss` in [`src/plugins/optimize-carbon-css.ts`](src/plugins/optimize-carbon-css.ts) is the bundler-agnostic wrapper over the same core, a one-call `createCarbonCssPruner`: the pruner reads `content` and `sources` once, and passes svelte-prune `recheck: false` after its first `prune`, so a docs build pruning one sheet per page reads Carbon once. Under Vite, `carbonStylesheetClasses` in [`carbon-style-pruner.ts`](src/plugins/carbon-style-pruner.ts) lists the classes Carbon's stylesheet defines for the chunk-hash fingerprint.
 
 [`createCarbonOptimizer`](src/plugins/carbon-optimizer.ts) is both plugins without a bundler's hooks: svelte-prune's `createComponentOptimizer` (the core its Vite and webpack plugins share) for the components, and `prepareCssPruning` with the component optimizer's analysis for the CSS. The caller hands it the module graph after the build, which it reads as the Vite plugins read Vite's: the same soundness checks, the same Carbon ids, module classes and tokens. [`optimizeCarbonBun`](src/plugins/bun.ts) builds that graph from `Bun.build`'s metafile. [`optimize-carbon-bun.test.ts`](tests/optimize-carbon-bun.test.ts) builds each golden app with Vite and with Bun and requires byte-identical pruned CSS, so a change to one plugin's inputs has to reach it too.
 
-Supporting modules: [`safelist.ts`](src/plugins/safelist.ts) (string = literal class-token match, RegExp = whole-selector match), [`scan-content.ts`](src/plugins/scan-content.ts) (glob source files for literal `bx--` tokens, for runtime-built class names like `` `bx--btn--${kind}` ``), [`print-diff.ts`](src/plugins/print-diff.ts) (the before/after size log the e2e tests parse; `formatDiff` builds the block as one string, which `logAssetDiff` emits through `config.logger.info` under Vite and `console.log` everywhere else). Safelist and `content` are the user-facing overrides added in [#140](https://github.com/carbon-design-system/carbon-preprocess-svelte/pull/140).
+Supporting modules: [`safelist.ts`](src/plugins/safelist.ts) (string = literal class-token match, RegExp = whole-selector match), [`scan-content.ts`](src/plugins/scan-content.ts) (glob source files for literal `bx--` tokens, for runtime-built class names like `` `bx--btn--${kind}` ``), [`print-diff.ts`](src/plugins/print-diff.ts) (the before/after size log the e2e tests parse; `formatSummary` builds the block as one string, which `logSummary` emits through `config.logger.info` under Vite and `console.log` everywhere else). Safelist and `content` are the user-facing overrides added in [#140](https://github.com/carbon-design-system/carbon-preprocess-svelte/pull/140).
 
 ### The analysis: CSS pruning and `optimizeComponents`
 
@@ -141,7 +141,7 @@ Carbon comes in through a `LibrarySpec`, [`CARBON`](src/carbon-library.ts): its 
 
 TypeScript ([`tsconfig.json`](tsconfig.json)) is check-only (`noEmit`). JS and `.d.ts` come from [`scripts/build.ts`](scripts/build.ts) and [`scripts/bundle-dts.ts`](scripts/bundle-dts.ts). It runs `strict` with `noUnusedLocals`, `noUnusedParameters`, and `erasableSyntaxOnly` (no runtime-emitting TS syntax: enums, parameter properties, etc.). The `carbon-preprocess-svelte` path alias resolves to `src/` so tests import the package by name.
 
-Comment the _why_ behind non-obvious parser, hook-ordering, and CSS-matching logic. The existing modules are heavily annotated; match that density. Skip comments that restate the code.
+Comment the _why_ behind non-obvious parser, hook-ordering, and CSS-matching logic. Default to no comment, and skip any that restates the code or narrates a change. JSDoc is for the public API only.
 
 ## Testing
 
@@ -159,11 +159,11 @@ Three layers, smallest to largest:
 
 ### Unit tests
 
-Per-module behavior, e.g. [`optimize-imports.test.ts`](tests/optimize-imports.test.ts), [`create-optimized-css.test.ts`](tests/create-optimized-css.test.ts), [`optimize-components.test.ts`](tests/optimize-components.test.ts) and [`OptimizeComponentsPlugin.test.ts`](tests/OptimizeComponentsPlugin.test.ts), which builds with real webpack. Add a focused case here for any logic change. [`golden-sizes.test.ts`](tests/golden-sizes.test.ts) snapshots the built sizes of the [golden apps](golden/README.md); performance work is measured with the suites in [`bench/`](bench/README.md).
+Per-module behavior, e.g. [`optimize-imports.test.ts`](tests/optimize-imports.test.ts), [`create-optimized-css.test.ts`](tests/create-optimized-css.test.ts), [`optimize-components.test.ts`](tests/optimize-components.test.ts) and [`OptimizeComponentsPlugin.test.ts`](tests/OptimizeComponentsPlugin.test.ts), which builds with real webpack. Add a focused case here for any logic change, and check that it fails without the change. Cover what this package adds, not what svelte-prune's own suite already tests with Carbon's spec. Before you delete a test, break the source it covers and check that another test fails. [`golden-sizes.test.ts`](tests/golden-sizes.test.ts) snapshots the built sizes of the [golden apps](golden/README.md); performance work is measured with the suites in [`bench/`](bench/README.md).
 
 ### End-to-end tests
 
-[`tests/test-e2e.ts`](tests/test-e2e.ts) (`bun run test:e2e`) builds the package, `bun link`s it into each project under [`examples/`](examples), builds every example, parses the size log, and compares CSS reduction to [`tests/__snapshots__/e2e.json`](tests/__snapshots__/e2e.json) within 0.01 tolerance. Unit tests will not catch a plugin that silently no-ops inside a real Vite, Webpack, or Rspack build. This suite will — it's how the `finishModules`/`resource` rewrite of `OptimizeCssPlugin` was validated against real Webpack and Rspack builds, since the unit test mock alone could not have caught the timing bug where `buildInfo.fileDependencies` isn't populated yet at `finishModules`.
+[`tests/test-e2e.ts`](tests/test-e2e.ts) (`bun run test:e2e`) builds the package, `bun link`s it into each project under [`examples/`](examples), builds every example, parses the size log, and compares CSS reduction to [`tests/__snapshots__/e2e.json`](tests/__snapshots__/e2e.json) within 0.1 kB and 1%. Unit tests will not catch a plugin that silently no-ops inside a real Vite, Webpack, or Rspack build. This suite will — it's how the `finishModules`/`resource` rewrite of `OptimizeCssPlugin` was validated against real Webpack and Rspack builds, since the unit test mock alone could not have caught the timing bug where `buildInfo.fileDependencies` isn't populated yet at `finishModules`.
 
 The examples are real downstream consumers, each linking the package via `"carbon-preprocess-svelte": "link:carbon-preprocess-svelte"`:
 
@@ -185,7 +185,7 @@ To try unreleased `carbon-components-svelte` work, link the checkout into the pr
 
 ## Build
 
-[`scripts/build.ts`](scripts/build.ts) (`bun run build`) removes `dist/`, copies `README.md` and `LICENSE` into it (before anything generated lands there, so a failed build never leaves a half-written manifest next to missing assets), bundles two entry points, `src/index.ts` (the library) and `src/cli.ts` (the `optimize-css` CLI), with `Bun.build` (minified ESM, Node target, `splitting: true` so the code shared between them, the indexer and the CSS optimizer, is emitted once as a `chunk-*.js` instead of duplicated into both bundles), then runs [`scripts/bundle-dts.ts`](scripts/bundle-dts.ts) to emit `dist/index.d.ts` (the CLI exports no types, so it's skipped there). Rather than mirroring every `src` module into `dist/` (`tsc`'s default behavior), `bundle-dts.ts` uses the TypeScript compiler API (via `@typescript/typescript6`, since TypeScript 7's `typescript` package no longer ships it) to inline only the declarations reachable from `src/index.ts`'s public exports into a single tree-shaken file. After the bundle step, `dist/cli.js` gets a `#!/usr/bin/env node` shebang and is `chmod`ed executable (Bun's build strips shebangs), and the static-`svelte`-import guard runs over every emitted `.js` file under `dist/`, not just `index.js`, since splitting can move code into a shared chunk. Finally the build writes `dist/package.json`: a copy of the root manifest with `devDependencies`, `scripts`, and `files` stripped, and `main`/`types`/`bin`/`exports` rewritten from `./dist/*` to `./*` so paths resolve once `dist/` is published as the tarball root. `dist/` is gitignored and never committed. `bun run build -w` rebuilds on changes under `src/` and keeps linked examples current.
+[`scripts/build.ts`](scripts/build.ts) (`bun run build`) removes `dist/`, copies `README.md` and `LICENSE` into it (before anything generated lands there, so a failed build never leaves a half-written manifest next to missing assets), bundles three entry points, `src/index.ts` (the library), `src/cli.ts` (the `optimize-css` CLI) and `src/optimize-components-loader.ts` (the webpack loader), with `Bun.build` (minified ESM, Node target, `splitting: true` so the code shared between them, the indexer and the CSS optimizer, is emitted once as a `chunk-*.js` instead of duplicated into both bundles), then runs [`scripts/bundle-dts.ts`](scripts/bundle-dts.ts) to emit `dist/index.d.ts` (the CLI exports no types, so it's skipped there). Rather than mirroring every `src` module into `dist/` (`tsc`'s default behavior), `bundle-dts.ts` uses the TypeScript compiler API (via `@typescript/typescript6`, since TypeScript 7's `typescript` package no longer ships it) to inline only the declarations reachable from `src/index.ts`'s public exports into a single tree-shaken file. After the bundle step, `dist/cli.js` gets a `#!/usr/bin/env node` shebang and is `chmod`ed executable (Bun's build strips shebangs), and the static-`svelte`-import guard runs over every emitted `.js` file under `dist/`, not just `index.js`, since splitting can move code into a shared chunk. Finally the build writes `dist/package.json`: a copy of the root manifest with `devDependencies`, `scripts`, and `files` stripped, and `main`/`types`/`bin`/`exports` rewritten from `./dist/*` to `./*` so paths resolve once `dist/` is published as the tarball root. `dist/` is gitignored and never committed. `bun run build -w` rebuilds on changes under `src/` and keeps linked examples current.
 
 ## Continuous integration
 
@@ -215,7 +215,8 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 ```
 
 - Common types: `fix`, `feat`, `perf`, `chore`, `test`, `docs`, `refactor`.
-- Scope is the area touched: `optimize-css`, `optimize-imports`, `optimize-components`, `analyzer`, `index`, `cli`, `webpack`, `examples`, `e2e`, `eval`, `deps-dev`, `ci`.
+- Scope is the area touched: `optimize-css`, `optimize-imports`, `optimize-components`, `index`, `cli`, `webpack`, `examples`, `e2e`, `eval`, `deps-dev`, `ci`.
+- Mark a breaking change with `!` whatever its type (`refactor(bun)!: …`), so it shows when a release is cut.
 - Imperative mood, one concise line. Put detail in the body and reference issues with `Fixes #N`.
 
 Examples from the log:
@@ -236,28 +237,40 @@ git checkout main
 git merge upstream/main
 ```
 
-Push your branch and open a PR comparing your feature branch to `origin/main`. Keep PRs focused. Include regenerated artifacts your change needs: fixture baselines and e2e snapshots. Those diffs are part of the review.
+Push your branch and open a PR comparing your feature branch to `origin/main`. Keep PRs focused. Include the regenerated snapshots your change needs (e2e and golden sizes). Those diffs are part of the review.
 
 ## Maintainer guide
 
 The following applies only to maintainers.
 
+### Merge
+
+Squash a PR of one commit. Rebase one of several independent commits, so each keeps its message.
+
 ### Release
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) publishes to NPM with [provenance](https://docs.npmjs.com/generating-provenance-statements) when a tag starting with `v` is pushed. It installs, runs `bun run build`, then `npm publish --provenance --access public` from `dist/`.
+[`.github/workflows/release.yml`](.github/workflows/release.yml) publishes to NPM with [provenance](https://docs.npmjs.com/generating-provenance-statements) when a tag starting with `v` is pushed. It installs, runs `bun run build`, then `npm publish --provenance --access public` from `dist/`. It runs no tests.
 
 To cut a release:
 
-1. Bump `version` in [`package.json`](package.json).
-2. Commit with the version as the message, tag, and push the tag:
+1. List what's unreleased: `git log <last tag>..origin/main`. Look for breaking changes, which wait for a minor version.
+2. Start from `main`. For a patch while `main` holds a breaking change, start from the last tag instead and cherry-pick only the fixes:
 
-```sh
-git commit -am "v0.11.37"
-git tag v0.11.37
-git push origin v0.11.37
-```
+   ```sh
+   git checkout --detach v0.15.4
+   git cherry-pick <fix> <fix>
+   ```
 
-A successful workflow publishes the new version to NPM.
+3. Bump `version` in [`package.json`](package.json) and commit it: `git commit -am "v0.15.5"`.
+4. Run `bun run test`, `bun run build` and `bun run test:package` on that commit. CI hasn't seen one cut from a tag.
+5. Push a signed tag, and `main` too if you started from it:
+
+   ```sh
+   git tag -s v0.15.5 -m v0.15.5
+   git push origin v0.15.5
+   ```
+
+A successful workflow publishes the new version to NPM. The registry can take a few minutes to serve it: check `npm view carbon-preprocess-svelte@latest version` before the next step. A patch cut from a tag leaves `version` on `main` behind, so read the last release from the tags or NPM.
 
 ### Post-release
 
