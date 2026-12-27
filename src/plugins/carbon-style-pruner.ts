@@ -35,9 +35,6 @@ export function bundledStylesheets(ids: Iterable<string>): string[] {
 // graph can still read only the ones it uses.
 const STYLESHEET_PATH = /carbon-components-svelte\/css\/([\w.-]+\.css)\b/g;
 
-// Adds the package paths of the Carbon stylesheets `code` names
-// (`carbon-components-svelte/css/white.css`) to `into`, since a caller
-// without a module graph learns from them which ones the pruner reads.
 export function collectCarbonStylesheets(
   code: string,
   into: Set<string>,
