@@ -62,7 +62,6 @@ describe("createCssOptimizer", () => {
 
   test("leaves CSS unpruned without an analysis", () => {
     const optimizer = createCssOptimizer({});
-    expect(optimizer.prunes).toBe(false);
     expect(optimizer.run(BUTTON_CSS)).toEqual({ css: BUTTON_CSS, removed: 0 });
   });
 

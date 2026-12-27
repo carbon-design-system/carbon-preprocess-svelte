@@ -142,8 +142,6 @@ export function createCssOptimizer(options: CssOptimizerOptions) {
       components: [...(analysis?.liveComponents ?? [])].sort(),
       prunedByProps,
     },
-    /** Whether it prunes at all. */
-    prunes: carbonPruner !== undefined,
     run(source: Uint8Array | string): OptimizedCssReport {
       // Bundlers hand over every CSS asset, including chunks with no Carbon
       // styles; skip the parse unless something removable could be present.
