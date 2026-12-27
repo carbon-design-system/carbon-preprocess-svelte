@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import ts from "@typescript/typescript6";
 
 const TS_EXT_RE = /\.tsx?$/;
@@ -30,13 +30,12 @@ interface Decl {
 export async function bundleDts(opts: {
   root: string;
   source: string;
-  ambientRoots?: string[];
   outFile: string;
 }): Promise<void> {
-  const { root, source, ambientRoots = [], outFile } = opts;
+  const { root, source, outFile } = opts;
   const srcRoot = join(root, "src");
-  const emitted = emitDeclarations([source, ...ambientRoots], srcRoot);
-  const entryDts = sourceToDtsPath(source, srcRoot, emitted);
+  const emitted = emitDeclarations([source], srcRoot);
+  const entryDts = norm(source).replace(TS_EXT_RE, ".d.ts");
   const text = rollupDts(entryDts, emitted, root);
   await mkdir(dirname(outFile), { recursive: true });
   await writeFile(outFile, text.endsWith("\n") ? text : `${text}\n`);
@@ -97,24 +96,6 @@ function emitDeclarations(
 
 function norm(p: string): string {
   return resolve(p).replaceAll("\\", "/");
-}
-
-function sourceToDtsPath(
-  source: string,
-  srcRoot: string,
-  emitted: Map<string, string>,
-): string {
-  const rel = relative(srcRoot, source)
-    .replace(TS_EXT_RE, ".d.ts")
-    .replaceAll("\\", "/");
-  const exact = norm(join(srcRoot, rel));
-  if (emitted.has(exact)) return exact;
-  for (const key of emitted.keys()) {
-    if (key.endsWith(`/${rel}`)) return key;
-  }
-  throw new Error(
-    `no declaration emit for ${source} (expected …/${rel})\nhave: ${[...emitted.keys()].join("\n")}`,
-  );
 }
 
 function rollupDts(
@@ -184,25 +165,11 @@ function rollupDts(
 
     for (const stmt of sf.statements) {
       if (moduleSpecifierOf(stmt)) continue;
-      if (ts.isEmptyStatement(stmt)) continue;
-      // `export {}` ambient marker — illegal once concatenated
-      if (
-        ts.isExportDeclaration(stmt) &&
-        !stmt.moduleSpecifier &&
-        stmt.exportClause &&
-        ts.isNamedExports(stmt.exportClause) &&
-        stmt.exportClause.elements.length === 0
-      ) {
-        continue;
-      }
 
       const names = declaredNames(stmt);
-      const text = stmt.getText(sf).trim();
-      if (!text || text === "{}" || text === "export {}") continue;
-
       const decl: Decl = {
         names,
-        text,
+        text: stmt.getText(sf),
         leadingComment: getLeadingComment(stmt, sf),
         node: stmt,
         sourceFile: sf,
@@ -667,13 +634,6 @@ function resolveDts(
     if (found) {
       emitted.set(found, readFileSync(found, "utf8"));
       return found;
-    }
-  }
-  for (const c of candidates) {
-    const idx = c.lastIndexOf("/src/");
-    const tail = idx >= 0 ? c.slice(idx + 1) : c.split("/").slice(-2).join("/");
-    for (const key of emitted.keys()) {
-      if (key === tail || key.endsWith(`/${tail}`)) return key;
     }
   }
   throw new Error(
