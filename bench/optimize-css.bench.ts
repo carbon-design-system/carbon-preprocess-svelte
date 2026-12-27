@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { group, task } from "ostia";
-import { analyzeFiles } from "svelte-prune/internal/analysis";
 import { CARBON, CSS_FAILURE } from "../src/carbon-library";
 import {
   type CssOptimizerOptions,
@@ -53,7 +52,7 @@ const optionsFor = new Map<
   Pick<CssOptimizerOptions, "analysis" | "engine">
 >();
 async function analyze(ids: string[]): Promise<void> {
-  const result = await analyzeFiles({
+  const result = await analyzer.analyzeFiles({
     library: CARBON,
     failure: CSS_FAILURE,
     projectRoot: process.cwd(),
@@ -117,11 +116,7 @@ for (const scenario of SCENARIOS) {
 const BUNDLE_IDS = ["DataTable", "Toolbar", "ToolbarSearch", "OverflowMenu"];
 const DATE_PICKER_IDS = [...BUNDLE_IDS, "DatePicker", "DatePickerInput"];
 await Promise.all(
-  [
-    ...SCENARIOS.map((scenario) => scenario.ids),
-    BUNDLE_IDS,
-    DATE_PICKER_IDS,
-  ].map(analyze),
+  [...SCENARIOS.map((scenario) => scenario.ids), DATE_PICKER_IDS].map(analyze),
 );
 const SAFELIST_REGEXPS = [/^\.bx--btn--/, /bx--tag/];
 
@@ -130,9 +125,7 @@ const SAFELIST_REGEXPS = [/^\.bx--btn--/, /bx--tag/];
 // an asset with `@layer`, and the
 // Uint8Array source like Vite emits for CSS assets.
 group("per-asset paths (small bundle)", () => {
-  const optimizer = createCssOptimizer({
-    ...forIds(BUNDLE_IDS),
-  });
+  const optimizer = createCssOptimizer(forIds(BUNDLE_IDS));
 
   task("non-Carbon chunk (skip, ~25kb)", () => {
     optimizer.run(APP_CHUNK);
@@ -203,9 +196,7 @@ group("full build (small bundle, 4 assets)", () => {
   ] as const;
 
   task("createCssOptimizer + run each asset", () => {
-    const optimizer = createCssOptimizer({
-      ...forIds(BUNDLE_IDS),
-    });
+    const optimizer = createCssOptimizer(forIds(BUNDLE_IDS));
     for (const [_id, css] of assets) {
       optimizer.run(css);
     }
@@ -224,11 +215,7 @@ const CONTENT_CLASSES = Array.from({ length: 300 }, (_, i) =>
 // handful of Carbon tokens each.
 const contentDir = mkdtempSync(join(tmpdir(), "cps-bench-content-"));
 for (let i = 0; i < 200; i++) {
-  const body = Array.from(
-    { length: 40 },
-    (_, line) =>
-      `<div class="bx--grid bx--row-${line % 7} app-${i}-${line}">${"x".repeat(60)}</div>`,
-  ).join("\n");
+  const body = importScanMarkup(i);
   writeFileSync(
     join(contentDir, `Page${i}.svelte`),
     `<script>\n  let kind = "primary";\n</script>\n${body}\n<button class={\`bx--btn--\${kind}\`} />\n`,
