@@ -237,108 +237,41 @@ function parseLastOptimizationBlock(
   );
 }
 
-async function buildSingleEntry(
+/** Runs one build script, and compares its CSS size with its snapshot. */
+async function buildEntry(
   dir: string,
-  exampleName: string,
-  snapshots: Snapshots,
-  newSnapshots: Snapshots,
-): Promise<BuildOutcome> {
-  const { stdout, warnings } = await runBuild(dir, "build");
+  script: string,
+  label: string,
+  expected: OptimizationResult | undefined,
+): Promise<{ outcome: BuildOutcome; result?: OptimizationResult }> {
+  const { stdout, warnings } = await runBuild(dir, script);
 
-  const warned = warningOutcome(exampleName, warnings);
-  if (warned) return warned;
+  const warned = warningOutcome(label, warnings);
+  if (warned) return { outcome: warned };
 
-  const expectedFile = snapshots[exampleName];
-  const parsed = parseLastOptimizationBlock(
-    stdout,
-    expectedFile && isOptimizationResult(expectedFile)
-      ? expectedFile.file
-      : undefined,
-  );
+  const parsed = parseLastOptimizationBlock(stdout, expected?.file);
   if (!parsed) {
     return {
-      example: exampleName,
-      passed: false,
-      message: "No CSS optimization output found",
-    };
-  }
-
-  const normalizedResult = normalizeResult(parsed);
-  newSnapshots[exampleName] = normalizedResult;
-
-  if (UPDATE_SNAPSHOTS) {
-    return {
-      example: exampleName,
-      passed: true,
-      message: `Updated: ${normalizedResult.before_kb} kB -> ${normalizedResult.after_kb} kB (-${normalizedResult.reduction_percent}%)`,
-    };
-  }
-
-  const expected = snapshots[exampleName];
-  if (!expected || !isOptimizationResult(expected)) {
-    return compareResults(exampleName, parsed, undefined);
-  }
-
-  return compareResults(exampleName, parsed, expected);
-}
-
-async function buildMultiEntry(
-  dir: string,
-  exampleName: string,
-  entries: string[],
-  snapshots: Snapshots,
-  newSnapshots: Snapshots,
-): Promise<BuildOutcome[]> {
-  const entrySnapshots: Record<string, OptimizationResult> = {};
-  const outcomes: BuildOutcome[] = [];
-  const expectedExample = snapshots[exampleName];
-  const expectedEntries =
-    expectedExample && !isOptimizationResult(expectedExample)
-      ? expectedExample
-      : undefined;
-
-  for (const entry of entries) {
-    const { stdout, warnings } = await runBuild(dir, `build:${entry}`);
-
-    const label = `${exampleName}/${entry}`;
-
-    const warned = warningOutcome(label, warnings);
-    if (warned) {
-      outcomes.push(warned);
-      continue;
-    }
-
-    const parsed = parseLastOptimizationBlock(
-      stdout,
-      expectedEntries?.[entry]?.file,
-    );
-
-    if (!parsed) {
-      outcomes.push({
+      outcome: {
         example: label,
         passed: false,
         message: "No CSS optimization output found",
-      });
-      continue;
-    }
-
-    const normalizedResult = normalizeResult(parsed);
-    entrySnapshots[entry] = normalizedResult;
-
-    if (UPDATE_SNAPSHOTS) {
-      outcomes.push({
-        example: label,
-        passed: true,
-        message: `Updated: ${normalizedResult.before_kb} kB -> ${normalizedResult.after_kb} kB (-${normalizedResult.reduction_percent}%)`,
-      });
-      continue;
-    }
-
-    outcomes.push(compareResults(label, parsed, expectedEntries?.[entry]));
+      },
+    };
   }
 
-  newSnapshots[exampleName] = entrySnapshots;
-  return outcomes;
+  const result = normalizeResult(parsed);
+  if (UPDATE_SNAPSHOTS) {
+    return {
+      outcome: {
+        example: label,
+        passed: true,
+        message: `Updated: ${result.before_kb} kB -> ${result.after_kb} kB (-${result.reduction_percent}%)`,
+      },
+      result,
+    };
+  }
+  return { outcome: compareResults(label, parsed, expected), result };
 }
 
 async function buildExample(
@@ -346,19 +279,34 @@ async function buildExample(
   snapshots: Snapshots,
   newSnapshots: Snapshots,
 ): Promise<BuildOutcome[]> {
-  const exampleName = dir.replace("examples/", "");
+  const example = dir.replace("examples/", "");
+  const snapshot = snapshots[example];
   const entries = loadEntryManifest(dir);
-  if (entries) {
-    return buildMultiEntry(dir, exampleName, entries, snapshots, newSnapshots);
+
+  if (!entries) {
+    const single =
+      snapshot && isOptimizationResult(snapshot) ? snapshot : undefined;
+    const { outcome, result } = await buildEntry(dir, "build", example, single);
+    if (result) newSnapshots[example] = result;
+    return [outcome];
   }
 
-  const outcome = await buildSingleEntry(
-    dir,
-    exampleName,
-    snapshots,
-    newSnapshots,
-  );
-  return [outcome];
+  const byEntry =
+    snapshot && !isOptimizationResult(snapshot) ? snapshot : undefined;
+  const results: Record<string, OptimizationResult> = {};
+  const outcomes: BuildOutcome[] = [];
+  for (const entry of entries) {
+    const { outcome, result } = await buildEntry(
+      dir,
+      `build:${entry}`,
+      `${example}/${entry}`,
+      byEntry?.[entry],
+    );
+    outcomes.push(outcome);
+    if (result) results[entry] = result;
+  }
+  newSnapshots[example] = results;
+  return outcomes;
 }
 
 async function main() {
