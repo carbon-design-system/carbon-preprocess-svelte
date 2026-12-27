@@ -91,11 +91,8 @@ const PARENTS: Record<string, string> = {
   TableCell: "Table",
   Row: "Grid",
   Column: "Grid",
-  TileGroup: "TileGroup",
   RadioTile: "TileGroup",
   SelectableTile: "SelectableTileGroup",
-  ButtonSet: "ButtonSet",
-  ComposedModal: "ComposedModal",
   ModalHeader: "ComposedModal",
   ModalBody: "ComposedModal",
   ModalFooter: "ComposedModal",
@@ -159,7 +156,7 @@ function element(name: string, attrs: string, children = "Text"): string {
   const fixture = FIXTURE_PROPS[name] ?? "";
   const tag = `<${name} ${fixture} ${attrs}>${children}</${name}>`;
   const parent = PARENTS[name];
-  return parent && parent !== name
+  return parent
     ? `<${parent} ${FIXTURE_PROPS[parent] ?? ""}>${tag}</${parent}>`
     : tag;
 }
@@ -187,8 +184,7 @@ export function buildCases(options: CaseOptions): Case[] {
     });
   }
   for (const name of options.apps ? [] : names) {
-    const deps =
-      PARENTS[name] && PARENTS[name] !== name ? [name, PARENTS[name]] : [name];
+    const deps = PARENTS[name] ? [name, PARENTS[name]] : [name];
     cases.push({
       id: `${name}/defaults`,
       components: deps,
