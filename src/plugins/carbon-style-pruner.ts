@@ -208,7 +208,10 @@ const CARBON_STYLES = {
 };
 
 const ITALIC_TYPE_CLASS = ".bx--type-italic";
-const LEGACY_CLASS = /(?:^|[^-\w])\.bx-(?!-)/;
+// The only class Carbon spelled with one hyphen, in every release before
+// 0.111.1. Any other `bx-` class is another library's, such as Boxicons'.
+const LEGACY_CLASS = "bx-slider-text-input";
+const LEGACY_CLASS_NAME = ".bx--slider-text-input";
 // Always validated, so which inputs pass through unchanged doesn't depend
 // on `preserveAllIBMFonts`.
 const READ_DECLS = ["font-face"];
@@ -249,7 +252,7 @@ export type CarbonStylePrunerInput = {
 
 // svelte-prune's `libraryStylePruner` first, then what only Carbon needs:
 // IBM Plex faces no component uses, flatpickr's rules without a
-// DatePicker, and legacy `bx-` selectors whose `bx--` class can't render.
+// DatePicker, and `LEGACY_CLASS` when the class it stands for can't render.
 // `undefined` when svelte-prune can't read Carbon's stylesheets, so the
 // CSS passes through.
 export function createCarbonStylePruner(
@@ -285,22 +288,17 @@ export function createCarbonStylePruner(
     const result = filterCss(pruned.css, {
       readDecls: READ_DECLS,
       rule(rule) {
-        const hasLegacy = LEGACY_CLASS.test(rule.selector);
+        const hasLegacy = rule.selector.includes(LEGACY_CLASS);
         const hasFlatpickr =
           !preserveFlatpickr && isFlatpickrSelector(rule.selector);
         if (!(hasLegacy || hasFlatpickr)) return;
         const kept = rule.parsed.filter((selectee) => {
           if (isSafelisted(selectee.text, input.safelist)) return true;
           if (hasFlatpickr && isFlatpickrSelector(selectee.text)) return false;
-          // `bx-x` is the legacy name of `bx--x`.
-          return !selectee.compounds.some(({ classes }) =>
-            classes.some(
-              (cls) =>
-                cls.startsWith("bx-") &&
-                !cls.startsWith("bx--") &&
-                cls.length > 3 &&
-                input.isPruned(`.bx--${cls.slice(3)}`),
-            ),
+          return !(
+            selectee.compounds.some(({ classes }) =>
+              classes.includes(LEGACY_CLASS),
+            ) && input.isPruned(LEGACY_CLASS_NAME)
           );
         });
         if (kept.length === rule.parsed.length) return;
