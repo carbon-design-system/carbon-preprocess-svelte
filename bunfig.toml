@@ -84,9 +84,8 @@ rules = { "no-await-in-loop" = "off" }
 "svelte/svelte_fragment_deprecated" = "off"
 
 [fmt]
-# Markdown and YAML stay hand-formatted. Fixtures are inputs the tests
-# compare byte for byte.
-ignorePatterns = ["**/*.md", "**/*.yml", "**/*.yaml", "tests/fixtures/**"]
+# Markdown and YAML stay hand-formatted.
+ignorePatterns = ["**/*.md", "**/*.yml", "**/*.yaml"]
 
 [fmt.svelte]
 sortOrder = "none"
