@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   type ComponentOptimizer,
@@ -12,7 +11,6 @@ import {
   isCarbonSvelteImport,
   isCssFile,
   isScannableModule,
-  isSvelteFile,
   stripQuery,
 } from "../utils";
 import { bundledStylesheets } from "./carbon-style-pruner";
@@ -26,7 +24,11 @@ import {
   sharesAnalysis,
   usageOptions,
 } from "./options";
-import { collectTokenNames, collectTokenReads } from "./token-names";
+import {
+  collectModuleTokens,
+  collectTokenNames,
+  collectTokenReads,
+} from "./token-names";
 import { collectCarbonTokens, scanContent } from "./scan-content";
 import { hasOptimizableCss } from "./carbon-rules";
 
@@ -124,11 +126,6 @@ export type CarbonOptimizer = {
   finish(build: CarbonBuild): Promise<Record<string, string>>;
 };
 
-// HTML and SVG can name tokens, but the module graph holds their code as
-// JS, so they're read from disk.
-const RE_MARKUP_FILE = /\.(?:html?|svg)$/;
-const RE_CARBON_STYLESHEET = /[\\/]carbon-components-svelte[\\/]/;
-const STYLE_BLOCK = /<style\b[^>]*>[\s\S]*?<\/style>/gi;
 // Relative, absolute, virtual and `svelte` specifiers can't be an alias of
 // Carbon, as svelte-prune reads them, so their edges carry no specifier.
 const NOT_AN_ALIAS = /^(?:\.|\/|\0|svelte(?:\/|$))/;
@@ -248,47 +245,16 @@ export function createCarbonOptimizer(
     }
 
     const moduleClasses = new Set<string>();
-    // Collected as `optimizeCss` reads Vite's graph, so both builds keep
-    // the same tokens.
-    const codeTokens = new Set<string>();
-    const markupTokens = new Set<string>();
-    // What the app's own CSS names. It stays, but no script sets it, so the
-    // warning still covers it.
-    const styleTokens = new Set<string>();
-    // What scripts and markup only set or remove: declared at run time, so
-    // the warning counts them, but pruning doesn't need them.
-    const writtenTokens = new Set<string>();
+    // What scripts and markup only set or remove is declared at run time, so
+    // the warning counts it, but pruning doesn't need it.
+    const tokens = collectModuleTokens(modules);
     const sources: Array<{ id: string; code: string }> = [];
     for (const { id, code } of modules) {
-      if (code !== undefined) {
-        // A stylesheet names the tokens it defines too: only its reads
-        // count, and not Carbon's own, whose pruned rules' reads don't.
-        if (isCssFile(stripQuery(id))) {
-          if (!RE_CARBON_STYLESHEET.test(id))
-            collectTokenReads(code, styleTokens);
-        } else {
-          let source = code;
-          if (isSvelteFile(id)) {
-            for (const [style] of code.matchAll(STYLE_BLOCK)) {
-              collectTokenNames(style, styleTokens);
-            }
-            source = code.replace(STYLE_BLOCK, "");
-          }
-          collectTokenNames(source, codeTokens, writtenTokens);
-        }
-        if (isScannableModule(id) && !isCarbonSvelteImport(id)) {
-          sources.push({ id, code });
-          if (cssOptions.scanModules !== false) {
-            collectCarbonTokens(code, moduleClasses);
-          }
-        }
-      }
-      if (RE_MARKUP_FILE.test(id) && existsSync(id)) {
-        collectTokenNames(
-          readFileSync(id, "utf8"),
-          markupTokens,
-          writtenTokens,
-        );
+      if (code === undefined) continue;
+      if (!isScannableModule(id) || isCarbonSvelteImport(id)) continue;
+      sources.push({ id, code });
+      if (cssOptions.scanModules !== false) {
+        collectCarbonTokens(code, moduleClasses);
       }
     }
 
@@ -299,7 +265,7 @@ export function createCarbonOptimizer(
     const outputReads = new Set<string>();
     for (const [name, code] of Object.entries(build.output ?? {})) {
       if (!isCssFile(name))
-        collectTokenNames(code, outputTokens, writtenTokens);
+        collectTokenNames(code, outputTokens, tokens.written);
       else if (!hasOptimizableCss(code)) collectTokenReads(code, outputReads);
     }
 
@@ -318,9 +284,8 @@ export function createCarbonOptimizer(
       classes: [...scan.classes, ...moduleClasses],
       namedTokens: [
         ...scan.tokens,
-        ...codeTokens,
-        ...markupTokens,
-        ...styleTokens,
+        ...tokens.names,
+        ...tokens.styles,
         ...outputTokens,
         ...outputReads,
       ],
@@ -366,10 +331,9 @@ export function createCarbonOptimizer(
       contentTokens: scan.classes.length,
       tokenNames: [
         ...scan.tokens,
-        ...codeTokens,
-        ...markupTokens,
+        ...tokens.names,
         ...outputTokens,
-        ...writtenTokens,
+        ...tokens.written,
       ],
       warn,
       reportExtra: () =>
