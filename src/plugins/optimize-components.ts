@@ -35,26 +35,18 @@ export const optimizeComponents = (
   // plugin object.
   const { configResolved, buildStart } = plugin;
   plugin.configResolved = function (config) {
-    // Partial, since tests pass a bare config.
-    const logger: typeof config.logger | undefined = config.logger;
     plugins = config.plugins;
-    log = logger && ((message) => logger.info(message));
+    // Tests pass a config without a logger, and call buildStart bare.
+    log = config.logger && ((message) => config.logger.info(message));
     return call(configResolved, this, config);
   };
   // Rollup and Rolldown have no config: their plugins, then.
   plugin.buildStart = function (inputOptions) {
-    reporter.start(plugins ?? optionalPlugins(inputOptions), log);
+    reporter.start(plugins ?? inputOptions?.plugins, log);
     return call(buildStart, this, inputOptions);
   };
   return plugin;
 };
-
-// Unit tests call buildStart without options.
-function optionalPlugins<T extends { plugins?: unknown }>(
-  inputOptions: T | undefined,
-): T["plugins"] | undefined {
-  return inputOptions?.plugins;
-}
 
 function call<This, Args extends unknown[], Result>(
   hook:
