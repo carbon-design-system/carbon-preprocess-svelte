@@ -20,6 +20,7 @@ import { build, defaultClientConditions, type Plugin, type Rollup } from "vite";
 import { goldenSvelte } from "../scripts/golden-build";
 import { GOLDEN_SCENARIOS } from "../scripts/golden-steps";
 import { bunSvelte } from "./helpers/bun-svelte";
+import { resolveCarbonCss } from "./helpers/carbon-css";
 
 const ROOT = path.join(import.meta.dir, "..");
 const VITE_HASH_MARKER = /\/\*\$vite\$:\d+\*\//;
@@ -27,17 +28,7 @@ const OUTSIDE_CONTENT = /Add those files to `content`/;
 const NEEDS_METAFILE = /metafile: true/;
 const NO_FILE = /virtual:page.*no file on disk/;
 const CSS_LINK = /href="\.\/([\w-]+\.css)"/;
-const WHITE_CSS = readFileSync(
-  path.join(ROOT, "node_modules/carbon-components-svelte/css/white.css"),
-  "utf8",
-);
-
-const VARIANTS = {
-  css: { components: false },
-  full: { components: true },
-} as const;
-
-type Variant = keyof typeof VARIANTS;
+const WHITE_CSS = resolveCarbonCss("white");
 
 let out: string;
 beforeAll(() => {
@@ -47,11 +38,10 @@ beforeAll(() => {
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 /**
- * Builds `app` with Vite and the plugins `variant` names, unminified:
- * the CSS `optimizeCss` was handed, and what it left.
+ * Builds `app` with Vite, unminified: the CSS `optimizeCss` was handed,
+ * and what it left.
  */
-async function viteCss(app: string, variant: Variant) {
-  const { components } = VARIANTS[variant];
+async function viteCss(app: string, components: boolean) {
   let input = "";
   let output = "";
   const cssOf = (bundle: Rollup.OutputBundle) => {
@@ -98,12 +88,7 @@ async function viteCss(app: string, variant: Variant) {
       optimizeCss({ silent: true }),
       after,
     ],
-    build: {
-      outDir: path.join(out, app, variant, "vite"),
-      emptyOutDir: true,
-      cssMinify: false,
-      write: false,
-    },
+    build: { cssMinify: false, write: false },
   });
   return { input, output };
 }
@@ -137,23 +122,22 @@ describe("optimizeCarbonBun", () => {
   test.each(Object.keys(GOLDEN_SCENARIOS))(
     "prunes %s's CSS as the Vite plugins do",
     async (app) => {
-      for (const variant of Object.keys(VARIANTS) as Variant[]) {
-        const { components } = VARIANTS[variant];
-        const vite = await viteCss(app, variant);
+      for (const components of [false, true]) {
+        const vite = await viteCss(app, components);
         const { carbon, result } = await bunBuild(
           app,
           {
             optimizeComponents: components && { silent: true },
             optimizeCss: { silent: true },
           },
-          path.join(out, app, variant, "bun"),
+          path.join(out, app, String(components)),
         );
         const { "style.css": pruned } = await carbon.pruneCss(
           { "style.css": vite.input },
           result,
         );
-        expect({ variant, size: pruned.length }).toEqual({
-          variant,
+        expect({ components, size: pruned.length }).toEqual({
+          components,
           size: vite.output.length,
         });
         expect(pruned).toBe(vite.output);

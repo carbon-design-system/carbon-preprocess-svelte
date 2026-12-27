@@ -1,7 +1,6 @@
 import {
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   utimesSync,
   writeFileSync,
@@ -12,8 +11,8 @@ import {
   createCarbonCssPruner,
   optimizeCarbonCss,
 } from "carbon-preprocess-svelte";
+import { resolveCarbonCss } from "./helpers/carbon-css";
 import { createFakeProject } from "./helpers/fake-project";
-import { resolvePackageRoot } from "./helpers/resolve-package-root";
 
 const BX_TAG = /^\.bx--tag/;
 
@@ -180,10 +179,7 @@ describe("optimizeCarbonCss", () => {
 
 describe("createCarbonCssPruner", () => {
   test("prunes each page as `optimizeCarbonCss` does", async () => {
-    const css = readFileSync(
-      join(resolvePackageRoot("carbon-components-svelte"), "css/white.css"),
-      "utf8",
-    );
+    const css = resolveCarbonCss("white");
     const options = {
       preserveAllIBMFonts: true,
       sources: ['el.className = "bx--btn--ghost";'],
