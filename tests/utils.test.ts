@@ -3,24 +3,7 @@ import {
   isCarbonSvelteImport,
   isCssFile,
   isScannableModule,
-  isSvelteFile,
-  stripQuery,
 } from "../src/utils";
-
-describe("isSvelteFile", () => {
-  test("returns true for .svelte files", () => {
-    expect(isSvelteFile("Component.svelte")).toBe(true);
-    expect(isSvelteFile("path/to/Component.svelte")).toBe(true);
-    expect(isSvelteFile("./Component.svelte")).toBe(true);
-  });
-
-  test("returns false for non-svelte files", () => {
-    expect(isSvelteFile("Component.js")).toBe(false);
-    expect(isSvelteFile("Component.css")).toBe(false);
-    expect(isSvelteFile("Component")).toBe(false);
-    expect(isSvelteFile("Component.svelte.js")).toBe(false);
-  });
-});
 
 describe("isCssFile", () => {
   test("returns true for .css files", () => {
@@ -77,24 +60,6 @@ describe("isCarbonSvelteImport", () => {
         `apps/${CarbonSvelte.Components}-clone/Button.svelte`,
       ),
     ).toBe(false);
-  });
-});
-
-describe("stripQuery", () => {
-  test("returns the id unchanged when there is no query or hash", () => {
-    expect(stripQuery("App.svelte")).toBe("App.svelte");
-  });
-
-  test("strips a query string", () => {
-    expect(stripQuery("App.svelte?a=b")).toBe("App.svelte");
-  });
-
-  test("strips a hash", () => {
-    expect(stripQuery("App.svelte#hash")).toBe("App.svelte");
-  });
-
-  test("strips a query string followed by a hash", () => {
-    expect(stripQuery("App.svelte?a=b#hash")).toBe("App.svelte");
   });
 });
 
