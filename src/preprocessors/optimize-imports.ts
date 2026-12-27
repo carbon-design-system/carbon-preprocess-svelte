@@ -128,9 +128,7 @@ export function transformScript(
 
   // Svelte only offsets the map to the `<script>` position when `sources`
   // is the file's basename.
-  const basename = filename.slice(
-    Math.max(filename.lastIndexOf("/"), filename.lastIndexOf("\\")) + 1,
-  );
+  const basename = path.win32.basename(filename);
 
   return {
     code,
