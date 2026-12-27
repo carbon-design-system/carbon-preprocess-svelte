@@ -1,16 +1,9 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { optimizeCarbonCss } from "carbon-preprocess-svelte";
 import { analyzeFiles } from "svelte-prune/internal/analysis";
 import { CARBON, CSS_FAILURE } from "../src/carbon-library";
-import { resolveCarbonRoot } from "../src/indexer/resolve-carbon-root";
 import {
   bundledStylesheets,
   collectCarbonStylesheets,
@@ -20,6 +13,7 @@ import {
   cssUsage,
   optimizeCssWithReport,
 } from "../src/plugins/create-optimized-css";
+import { resolveCarbonCss } from "./helpers/carbon-css";
 
 describe("bundledStylesheets", () => {
   test("names the Carbon stylesheets among module ids, and nothing else", () => {
@@ -39,28 +33,23 @@ describe("bundledStylesheets", () => {
   });
 });
 
-test("CSS with Carbon rules the bundled stylesheets don't define is pruned as with all of them", async () => {
+const app = (components: string, markup: string) =>
+  `<script>\n  import { ${components} } from "carbon-components-svelte";\n</script>\n${markup}\n`;
+
+/** Prunes `source` for an app of `code`, reading only `stylesheets`. */
+async function prunerFor(components: string[], code: string, source: string) {
   const analyzer = await import("svelte-prune/internal/analysis");
   const root = process.cwd();
   const result = await analyzeFiles({
     library: CARBON,
     failure: CSS_FAILURE,
     projectRoot: root,
-    files: [
-      {
-        file: join(root, "App.svelte"),
-        code: '<script>\n  import { Button } from "carbon-components-svelte";\n</script>\n<Button kind="tertiary">Save</Button>\n',
-      },
-    ],
-    components: ["Button"],
+    files: [{ file: join(root, "App.svelte"), code }],
+    components,
     options: {},
   });
   if ("warning" in result) throw new Error(result.warning);
-  const css = (name: string) =>
-    readFileSync(join(resolveCarbonRoot(), "css", name), "utf8");
-  // `white.css` as a module, and `prose.css` as a CSS `@import` inlines it.
-  const source = `${css("white.css")}\n${css("prose.css")}`;
-  const prune = (stylesheets?: string[]) =>
+  return (stylesheets?: string[]) =>
     optimizeCssWithReport({
       source,
       analysis: cssUsage(result, analyzer),
@@ -69,42 +58,28 @@ test("CSS with Carbon rules the bundled stylesheets don't define is pruned as wi
         stylesheets,
       },
     });
+}
 
+test("CSS with Carbon rules the bundled stylesheets don't define is pruned as with all of them", async () => {
+  const prune = await prunerFor(
+    ["Button"],
+    app("Button", '<Button kind="tertiary">Save</Button>'),
+    // `white.css` as a module, and `prose.css` as a CSS `@import` inlines it.
+    `${resolveCarbonCss("white")}\n${resolveCarbonCss("prose")}`,
+  );
   const all = prune();
   expect(prune(["carbon-components-svelte/css/white.css"])).toEqual(all);
 });
 
 test("pruning only the bundled stylesheet gives the same CSS as reading all of them", async () => {
-  const analyzer = await import("svelte-prune/internal/analysis");
-  const root = process.cwd();
-  const result = await analyzeFiles({
-    library: CARBON,
-    failure: CSS_FAILURE,
-    projectRoot: root,
-    files: [
-      {
-        file: join(root, "App.svelte"),
-        code: '<script>\n  import { Button, DataTable } from "carbon-components-svelte";\n</script>\n<Button kind="tertiary">Save</Button>\n<DataTable />\n',
-      },
-    ],
-    components: ["Button", "DataTable"],
-    options: {},
-  });
-  if ("warning" in result) throw new Error(result.warning);
-  const source = readFileSync(
-    join(resolveCarbonRoot(), "css", "white.css"),
-    "utf8",
+  const prune = await prunerFor(
+    ["Button", "DataTable"],
+    app(
+      "Button, DataTable",
+      '<Button kind="tertiary">Save</Button>\n<DataTable />',
+    ),
+    resolveCarbonCss("white"),
   );
-  const prune = (stylesheets?: string[]) =>
-    optimizeCssWithReport({
-      source,
-      analysis: cssUsage(result, analyzer),
-      engine: {
-        ...collectedEngine(result, analyzer, root, []),
-        stylesheets,
-      },
-    });
-
   const all = prune();
   expect(all.removed).toBeGreaterThan(0);
   expect(prune(["carbon-components-svelte/css/white.css"])).toEqual(all);
@@ -143,13 +118,11 @@ test("optimizeCarbonCss prunes the same when the app's files name its stylesheet
   const dir = mkdtempSync(join(tmpdir(), "cps-stylesheets-"));
   try {
     mkdirSync(join(dir, "src"));
-    const app =
-      '<script>\n  import { Button } from "carbon-components-svelte";\n</script>\n<Button kind="tertiary">Save</Button>\n';
-    writeFileSync(join(dir, "src", "App.svelte"), app);
-    const css = readFileSync(
-      join(resolveCarbonRoot(), "css", "white.css"),
-      "utf8",
+    writeFileSync(
+      join(dir, "src", "App.svelte"),
+      app("Button", '<Button kind="tertiary">Save</Button>'),
     );
+    const css = resolveCarbonCss("white");
     const options = { components: ["Button"], content: ["src/**/*"], cwd: dir };
     const all = await optimizeCarbonCss(css, options);
 
