@@ -21,14 +21,14 @@ describe("print-report", () => {
         {
           id: "assets/index-CU4gbKFa.css",
           removed: 1204,
-          beforeBytes: 606_260,
-          afterBytes: 53_220,
+          before: 606_260,
+          after: 53_220,
         },
         {
           id: "assets/route-Bx91.css",
           removed: 0,
-          beforeBytes: 12_400,
-          afterBytes: 12_400,
+          before: 12_400,
+          after: 12_400,
         },
       ],
     });
@@ -82,8 +82,8 @@ describe("print-report", () => {
         {
           id: "styles.css",
           removed: 1,
-          beforeBytes: 1000,
-          afterBytes: 500,
+          before: 1000,
+          after: 500,
         },
       ],
       dryRun: true,

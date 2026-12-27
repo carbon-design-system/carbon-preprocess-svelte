@@ -1,5 +1,5 @@
 import { BYTES_PER_KB } from "../constants";
-import { byteLength } from "../utils";
+import type { AssetSize } from "./print-diff";
 
 // perf: made on first use, like `print-diff.ts`'s, since an
 // `Intl.NumberFormat` costs milliseconds at import.
@@ -8,12 +8,7 @@ let sizeFormatter: Intl.NumberFormat | undefined;
 
 const COLUMN_GAP = "   ";
 
-export type AssetReport = {
-  id: string;
-  removed: number;
-  beforeBytes: number;
-  afterBytes: number;
-};
+export type AssetReport = AssetSize & { removed: number };
 
 export type OptimizeCssReportInput = {
   /** The Carbon components that can render. */
@@ -27,20 +22,6 @@ export type OptimizeCssReportInput = {
   /** Lines printed after the asset table: each component's props. */
   extra?: string[];
 };
-
-export function toAssetReport(
-  id: string,
-  originalCss: Uint8Array | string,
-  optimizedCss: string,
-  removed: number,
-): AssetReport {
-  return {
-    id,
-    removed,
-    beforeBytes: byteLength(originalCss),
-    afterBytes: byteLength(optimizedCss),
-  };
-}
 
 function toKB(bytes: number): string {
   sizeFormatter ??= new Intl.NumberFormat("en-US", {
@@ -87,8 +68,8 @@ export function printReport(input: OptimizeCssReportInput): void {
   );
   const sizes = assets.map((asset) =>
     asset.removed > 0
-      ? `${toKB(asset.beforeBytes)} -> ${toKB(asset.afterBytes)}`
-      : toKB(asset.beforeBytes),
+      ? `${toKB(asset.before)} -> ${toKB(asset.after)}`
+      : toKB(asset.before),
   );
 
   for (const [index, id] of ids.entries()) {
