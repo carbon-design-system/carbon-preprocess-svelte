@@ -292,7 +292,8 @@ const EXAMPLE_SPECS: Record<string, Example> = {
   astro: {
     variants: ["default", "optimized"],
     outDir: (variant) => (variant === "default" ? "dist" : `dist-${variant}`),
-    ready: ".bx--data-table",
+    // The table is prerendered; Astro drops `ssr` once it has hydrated.
+    ready: "astro-island:not([ssr]) .bx--data-table",
     steps: DATATABLE_STEPS,
     ssr: true,
   },
