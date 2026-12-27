@@ -1,5 +1,4 @@
 import type { UsageResult } from "svelte-prune/internal/analysis";
-import { ALWAYS_ON_CLASSES, CONTEXT_ANCESTORS } from "../constants";
 import { toCssString } from "../utils";
 import {
   type CarbonStylePrunerInput,
@@ -82,11 +81,6 @@ export type OptimizedCssReport = {
   removed: number;
 };
 
-const NEVER_PRUNED = new Set<string>([
-  ...ALWAYS_ON_CLASSES,
-  ...CONTEXT_ANCESTORS,
-]);
-
 // A class the app's own code names (in `contentClasses`, exact or as a
 // `bx--x-` prefix) stays even if `analysis.isPruned` says it goes, since
 // that code may apply it. Records every class it prunes in `pruned`.
@@ -103,7 +97,6 @@ function createPrunedCheck(
   }
   return (cls) => {
     if (
-      NEVER_PRUNED.has(cls) ||
       exact.has(cls) ||
       prefixes.some((prefix) => cls.startsWith(prefix)) ||
       !analysis.isPruned(cls)
