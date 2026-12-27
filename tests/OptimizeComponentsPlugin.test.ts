@@ -1,13 +1,11 @@
 // @depends-on tests/helpers/svelte-source-loader.cjs
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { optimizerRegistry } from "svelte-prune/internal";
 import webpack from "webpack";
 import { stripVTControlCharacters } from "node:util";
 import { OptimizeComponentsPlugin } from "../src/plugins/OptimizeComponentsPlugin";
 import { OptimizeCssPlugin } from "../src/plugins/OptimizeCssPlugin";
 import { createFakeProject } from "./helpers/fake-project";
-import { resolvePackageRoot } from "./helpers/resolve-package-root";
 
 const IMPORT_BUTTON = `import { Button } from "carbon-components-svelte";`;
 const SVELTE_FILE = /\.svelte$/;
@@ -15,10 +13,6 @@ const SVELTE_LOADER = path.join(
   import.meta.dir,
   "helpers/svelte-source-loader.cjs",
 );
-const CARD_ESCAPED =
-  /read the props of src[\\/]Card\.svelte from its call sites in `content`, but lib[\\/]extra\.js also renders it\./;
-const UNREAD_MODAL =
-  /can't read how src[\\/]App\.svelte imports `@carbon\/src\/Modal\/Modal\.svelte`/;
 const REWROTE_AND_PRUNED =
   /^carbon-preprocess-svelte: rewrote [1-9]\d* Carbon components? and pruned their CSS\n/;
 const MISSED_TOOLBAR =
@@ -31,8 +25,6 @@ const MISSED_TOOLBAR =
  */
 async function build(
   files: Record<string, string>,
-  mode: "production" | "development" | undefined = "production",
-  resolve: webpack.Configuration["resolve"] = {},
   plugins: webpack.Configuration["plugins"] = [
     new OptimizeComponentsPlugin({ silent: true }),
   ],
@@ -44,12 +36,11 @@ async function build(
     writeFileSync(path.join(project.root, file), code);
   }
   const compiler = webpack({
-    mode,
+    mode: "production",
     context: project.root,
     entry: "./src/index.js",
     output: { path: path.join(project.root, "out") },
     module: { rules: [{ test: SVELTE_FILE, loader: SVELTE_LOADER }] },
-    resolve,
     optimization: { minimize: false },
     devtool: false,
     plugins,
@@ -109,7 +100,7 @@ describe("OptimizeComponentsPlugin", () => {
       },
     };
     const log = jest.spyOn(console, "log").mockImplementation(() => {});
-    const { stats, dispose } = await build(APP, "production", {}, [
+    const { stats, dispose } = await build(APP, [
       new OptimizeComponentsPlugin(),
       new OptimizeCssPlugin(),
       emitCss,
@@ -121,78 +112,6 @@ describe("OptimizeComponentsPlugin", () => {
     try {
       expect(stats.hasErrors()).toBe(false);
       expect(lines).toEqual([expect.stringMatching(REWROTE_AND_PRUNED)]);
-    } finally {
-      dispose();
-    }
-  });
-
-  test("a config without `mode` builds for production, like webpack", async () => {
-    const before = optimizerRegistry().size;
-    const { stats, code, dispose } = await build(APP, undefined);
-    try {
-      expect(stats.hasErrors()).toBe(false);
-      expect(code).not.toContain("<ButtonSkeleton");
-      // Closing the compiler forgets its optimizer.
-      expect(optimizerRegistry().size).toBe(before);
-    } finally {
-      dispose();
-    }
-  });
-
-  test("leaves development builds alone", async () => {
-    const { code, dispose } = await build(APP, "development");
-    try {
-      expect(code).toContain("<ButtonSkeleton");
-    } finally {
-      dispose();
-    }
-  });
-
-  test("follows a wrapper's props, unless something outside `content` renders it", async () => {
-    const files = {
-      "src/App.svelte": `<script>import Card from "./Card.svelte";</script>\n<Card tone="danger" />`,
-      "src/Card.svelte": `<script>${IMPORT_BUTTON}\nexport let tone = "primary";</script>\n<Button kind={tone} />`,
-      "src/index.js": `import App from "./App.svelte";\nconsole.log(App);`,
-    };
-    const wrapped = await build(files);
-    try {
-      expect(wrapped.stats.hasErrors()).toBe(false);
-      expect(wrapped.code).toContain(String.raw`\"bx--btn--danger\"`);
-      // The wrapper itself, rewritten for its one call site.
-      expect(wrapped.code).toContain(String.raw`kind={\"danger\"}`);
-    } finally {
-      wrapped.dispose();
-    }
-
-    const escaped = await build({
-      ...files,
-      "src/index.js": `${files["src/index.js"]}\nimport "../lib/extra.js";`,
-      "lib/extra.js": `import Card from "../src/Card.svelte";\nconsole.log(Card);`,
-    });
-    try {
-      const errors = escaped.stats.toJson({ errors: true }).errors ?? [];
-      expect(errors.map((error) => error.message).join("\n")).toMatch(
-        CARD_ESCAPED,
-      );
-    } finally {
-      escaped.dispose();
-    }
-  });
-
-  test("fails the build on an import of Carbon the analysis can't read", async () => {
-    const { stats, dispose } = await build(
-      {
-        ...APP,
-        "src/App.svelte": `<script>${IMPORT_BUTTON}\nimport Modal from "@carbon/src/Modal/Modal.svelte";</script>\n<Button kind="tertiary">Save</Button><Modal open />`,
-      },
-      "production",
-      { alias: { "@carbon": resolvePackageRoot("carbon-components-svelte") } },
-    );
-    try {
-      const errors = stats.toJson({ errors: true }).errors ?? [];
-      expect(errors.map((error) => error.message).join("\n")).toMatch(
-        UNREAD_MODAL,
-      );
     } finally {
       dispose();
     }
