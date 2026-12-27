@@ -2,7 +2,7 @@
 
 ## `createCarbonOptimizer`
 
-`optimizeComponents` and `optimizeCss` for a bundler without their plugins, which `optimizeCarbonBun` is built on: call `prepare` before the build, `load` from your Svelte plugin's load step, and `finish` with the module graph and CSS after it. `optimizeCss`' `propAware` prunes from `optimizeComponents`' analysis, as in a Vite build with both, which `optimizeCarbonCss` can't.
+`optimizeComponents` and `optimizeCss` for a bundler without their plugins, which `optimizeCarbonBun` is built on: call `prepare` before the build, `load` from your Svelte plugin's load step, and `finish` with the module graph and CSS after it. With both on, the CSS is pruned from `optimizeComponents`' analysis, as in a Vite build with both plugins, which `optimizeCarbonCss` can't do.
 
 ```ts
 import { createCarbonOptimizer } from "carbon-preprocess-svelte";
