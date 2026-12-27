@@ -134,12 +134,10 @@ export function formatSummary(summary: BuildSummary): string | null {
     const text = `+ ${folded.length} more`;
     rows.push({ text, label: paint(text, "dim"), ...sum(folded) });
   }
+  const count = `${sized.length} stylesheets`;
   const total: Row | undefined =
     sized.length > 1
-      ? (() => {
-          const text = `${sized.length} stylesheets`;
-          return { text, label: paint(text, "bold"), ...sum(sized) };
-        })()
+      ? { text: count, label: paint(count, "bold"), ...sum(sized) }
       : undefined;
 
   const all = total ? [...rows, total] : rows;
@@ -151,24 +149,17 @@ export function formatSummary(summary: BuildSummary): string | null {
       ...all.map((row) => percent(row.before, row.after).length),
     ),
   };
-  const line = (row: Row, bold: boolean) =>
+  const line = (row: Row, ...emphasis: Style[]) =>
     [
       `  ${row.label}${" ".repeat(width.label - row.text.length)}`,
       paint(kb(row.before).padStart(width.before), "dim"),
       paint("→", "dim"),
-      bold
-        ? paint(kb(row.after).padStart(width.after), "bold")
-        : kb(row.after).padStart(width.after),
-      bold
-        ? paint(
-            percent(row.before, row.after).padStart(width.percent),
-            "green",
-            "bold",
-          )
-        : paint(
-            percent(row.before, row.after).padStart(width.percent),
-            "green",
-          ),
+      paint(kb(row.after).padStart(width.after), ...emphasis),
+      paint(
+        percent(row.before, row.after).padStart(width.percent),
+        "green",
+        ...emphasis,
+      ),
     ].join("  ");
 
   const action = dryRun
@@ -177,7 +168,7 @@ export function formatSummary(summary: BuildSummary): string | null {
       ? `${components} and pruned their CSS`
       : "pruned Carbon CSS";
   const header = `${prefix} ${action}`;
-  const lines = [header, ...rows.map((row) => line(row, false))];
+  const lines = [header, ...rows.map((row) => line(row))];
   if (total) {
     // The widths of before, " → ", after, " " and percent, so the columns
     // line up.
@@ -185,7 +176,7 @@ export function formatSummary(summary: BuildSummary): string | null {
     lines.push(
       `  ${" ".repeat(width.label + 2)}${paint("─".repeat(numbers), "dim")}`,
     );
-    lines.push(line(total, true));
+    lines.push(line(total, "bold"));
   }
   return lines.join("\n");
 }
