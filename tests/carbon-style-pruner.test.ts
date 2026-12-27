@@ -54,12 +54,17 @@ describe("createCarbonStylePruner", () => {
     expect(kept).toContain("fpFadeInDown");
   });
 
-  test("removes a legacy `bx-` selector whose `bx--` class can't render", () => {
-    const css = prune(".bx-btn,.bx--btn{a:1}.bx-tag{a:2}", {
-      rendered: [".bx--btn"],
-    });
-    expect(css).toContain(".bx-btn");
-    expect(css).not.toContain(".bx-tag");
+  test("keeps the legacy slider class only while its `bx--` class can render", () => {
+    const source = ".bx-slider-text-input{a:1}";
+    expect(prune(source)).toBe("");
+    expect(prune(source, { rendered: [".bx--slider-text-input"] })).toBe(
+      source,
+    );
+  });
+
+  test("keeps other libraries' `bx-` classes, such as Boxicons'", () => {
+    const source = ".bx{a:1}.bx-home:before{a:2}.bx-tag:before{a:3}";
+    expect(prune(source)).toBe(source);
   });
 
   test("keeps only the IBM Plex faces Carbon uses", () => {
