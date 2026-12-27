@@ -1,5 +1,5 @@
 // @depends-on src/** package.json tsconfig.json
-import { existsSync, watch } from "node:fs";
+import { watch } from "node:fs";
 import { chmod, cp, readdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { $, build } from "bun";
@@ -23,12 +23,9 @@ await $`rm -rf ${outDir}; mkdir ${outDir}`;
 // build failure never leaves a half-written manifest sitting next to missing
 // assets. `package.json` gets slimmed in place afterward.
 await Promise.all(
-  ["README.md", "LICENSE", "package.json"].map(async (asset) => {
-    const path = resolve(root, asset);
-    if (existsSync(path)) {
-      await cp(path, resolve(outDir, asset));
-    }
-  }),
+  ["README.md", "LICENSE", "package.json"].map((asset) =>
+    cp(resolve(root, asset), resolve(outDir, asset)),
+  ),
 );
 
 async function emitTypeDeclarations() {
@@ -56,18 +53,16 @@ async function slimPackageManifest() {
 
   // Paths point into dist/ from the repository, and at the package root
   // once published from it.
-  const exported: unknown = JSON.parse(
+  pkg.exports = JSON.parse(
     JSON.stringify(pkg.exports).replaceAll('"./dist/', '"./'),
   );
-  pkg.exports = exported;
   for (const [name, path] of Object.entries(
     pkg.bin as Record<string, string>,
   )) {
     pkg.bin[name] = path.replace(DIST_PREFIX, "");
   }
-  const ordered: Record<string, unknown> = pkg;
 
-  await writeFile(manifestPath, `${JSON.stringify(ordered, null, 2)}\n`);
+  await writeFile(manifestPath, `${JSON.stringify(pkg, null, 2)}\n`);
 }
 
 async function buildProject() {
@@ -146,8 +141,7 @@ async function buildProject() {
     }
   }
 
-  // `src/cli.ts` has no shebang so tests can import it as a module.
-  // The published binary gets one here.
+  // The published binary needs a shebang.
   const cliPath = resolve(outDir, "cli.js");
   const cli = await readFile(cliPath, "utf8");
   await writeFile(cliPath, SHEBANG + cli);
@@ -184,8 +178,6 @@ if (isWatchMode) {
       }
     },
   );
-
-  setInterval(() => {}, 1000);
 
   process.on("SIGINT", () => {
     console.log("\nStopping watch mode...");
