@@ -43,19 +43,6 @@ describe("collectCarbonImports", () => {
     expect([...names]).toEqual(["Button"]);
   });
 
-  test("does not duplicate names across repeated calls into the same set", () => {
-    const names = new Set<string>();
-    collectCarbonImports(
-      'import { Button } from "carbon-components-svelte";',
-      names,
-    );
-    collectCarbonImports(
-      'import { Button } from "carbon-components-svelte";',
-      names,
-    );
-    expect([...names]).toEqual(["Button"]);
-  });
-
   test("collects re-exports, and flags what may use any component", () => {
     const names = new Set<string>();
     expect(

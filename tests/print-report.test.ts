@@ -1,10 +1,6 @@
 import { printReport } from "carbon-preprocess-svelte/plugins/print-report";
 
 describe("print-report", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
   afterEach(() => {
     jest.restoreAllMocks();
   });
