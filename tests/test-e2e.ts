@@ -21,8 +21,7 @@ const ONLY_EXAMPLES = process.env.EXAMPLES?.split(",").filter(Boolean);
 /** A stylesheet's row in the pruning summary: `  <file>  <before> kB  →  <after> kB  -<percent>%` */
 const SIZE_ROW_REGEX =
   /^ {2}(\S+\.css)\s+([\d,]+\.\d) kB {2}→\s+([\d,]+\.\d) kB {2}-(\d+)%$/;
-// Preprocessor/index loader prefix, then the plugins' prefix.
-const WARNING_REGEX = /\[carbon-preprocess-svelte\]|carbon-preprocess-svelte:/;
+const WARNING_REGEX = /carbon-preprocess-svelte:/;
 /** The summary's header shares the prefix, but isn't a warning. */
 const SUMMARY_HEADER_REGEX =
   /carbon-preprocess-svelte: (?:rewrote \d+ Carbon components?|pruned Carbon CSS|dry run, files unchanged|nothing to prune)/;
@@ -127,12 +126,7 @@ function normalizeFile(file: string): string {
 }
 
 function normalizeResult(parsed: OptimizationResult): OptimizationResult {
-  return {
-    file: normalizeFile(parsed.file),
-    before_kb: parsed.before_kb,
-    after_kb: parsed.after_kb,
-    reduction_percent: parsed.reduction_percent,
-  };
+  return { ...parsed, file: normalizeFile(parsed.file) };
 }
 
 function loadSnapshots(): Snapshots {
@@ -154,10 +148,7 @@ function sortSnapshotValue(value: ExampleSnapshot): ExampleSnapshot {
 }
 
 function saveSnapshots(snapshots: Snapshots, path = SNAPSHOT_PATH): void {
-  const dir = dirname(path);
-  if (!existsSync(dir)) {
-    mkdirSync(dir, { recursive: true });
-  }
+  mkdirSync(dirname(path), { recursive: true });
   const sorted = Object.keys(snapshots)
     .sort()
     .reduce<Snapshots>((acc, key) => {
