@@ -10,6 +10,7 @@ import {
   NO_CARBON_IMPORTS,
 } from "../src/plugins/messages";
 import { OptimizeCssPlugin } from "../src/plugins/OptimizeCssPlugin";
+import type { OptimizeCssOptions } from "../src/plugins/options";
 import { createFakeProject } from "./helpers/fake-project";
 
 /** Carbon's Button, and an app module that renders it. */
@@ -27,6 +28,12 @@ const KIND_TERTIARY = /kind\s+"tertiary"/;
 
 type ModuleResource =
   string | { resource: string; source?: string; throwOnSource?: boolean };
+
+/** An app module that names a class no rendered component has. */
+const ACCORDION_MODULE: ModuleResource = {
+  resource: "/app/src/App.js",
+  source: 'const c = "bx--accordion";',
+};
 
 // Mock webpack compiler and related types
 const createMockCompiler = (
@@ -111,76 +118,59 @@ const asCompiler = (mock: ReturnType<typeof createMockCompiler>): Compiler => {
   return mock as unknown as Compiler;
 };
 
-// `options` is a private field on OptimizeCssPlugin; tests read it directly
-// to assert defaults, so the private modifier is bypassed via an unknown cast
-// rather than `@ts-expect-error` on every access.
-const getOptions = (plugin: OptimizeCssPlugin): unknown =>
-  (plugin as unknown as { options: unknown }).options;
+/** Runs a build with one `styles.css`, and Button beside `modules`. */
+async function pruneCss(
+  options: OptimizeCssOptions,
+  source: string | Buffer,
+  {
+    modules = [],
+    context,
+  }: { modules?: ModuleResource[]; context?: string } = {},
+) {
+  const compiler = createMockCompiler({
+    assets: { "styles.css": { source: () => source } },
+    moduleResources: [carbonButton, ...modules],
+    context,
+  });
+  new OptimizeCssPlugin(options).apply(asCompiler(compiler));
+  await compiler.waitForProcessAssets();
+  const { updateAsset, warnings } = compiler.compilation;
+  return {
+    compiler,
+    warnings,
+    updateAsset,
+    css: updateAsset.mock.calls[0]?.[1].source(),
+  };
+}
 
 describe("OptimizeCssPlugin", () => {
-  test("constructor sets default options correctly", () => {
-    const plugin = new OptimizeCssPlugin();
-    expect(getOptions(plugin)).toEqual({});
-  });
-
-  test("constructor respects provided options", () => {
-    const plugin = new OptimizeCssPlugin({
-      silent: true,
-      preserveAllIBMFonts: true,
-    });
-    expect(getOptions(plugin)).toEqual({
-      silent: true,
-      preserveAllIBMFonts: true,
-    });
-  });
-
   test("leaves CSS unpruned when Carbon can't be read", async () => {
     const project = createFakeProject();
     project.installBrokenCarbon();
 
     try {
-      const plugin = new OptimizeCssPlugin();
-      const mockCompiler = createMockCompiler({
-        assets: {
-          "styles.css": {
-            source: () => ".bx--btn{color:red}.bx--accordion{color:blue}",
-          },
-        },
-        moduleResources: [carbonButton],
-        context: project.root,
-      });
-
-      plugin.apply(asCompiler(mockCompiler));
-      await mockCompiler.waitForProcessAssets();
-
-      expect(mockCompiler.compilation.updateAsset).not.toHaveBeenCalled();
-      expect(mockCompiler.compilation.warnings).toHaveLength(1);
-      expect(mockCompiler.compilation.warnings[0].message).toContain(
-        "Carbon CSS is left unpruned",
+      const { warnings, updateAsset } = await pruneCss(
+        {},
+        ".bx--btn{color:red}.bx--accordion{color:blue}",
+        { context: project.root },
       );
+
+      expect(updateAsset).not.toHaveBeenCalled();
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0].message).toContain("Carbon CSS is left unpruned");
     } finally {
       project.dispose();
     }
   });
 
   test("warns about tokens the CSS reads but no stylesheet declares", async () => {
-    const plugin = new OptimizeCssPlugin();
-    const mockCompiler = createMockCompiler({
-      assets: {
-        "styles.css": {
-          source: () =>
-            ":root{--cds-a:1}.bx--btn{color:var(--cds-a)}.app{color:var(--cds-text-01)}",
-        },
-      },
-      moduleResources: [carbonButton],
-    });
+    const { warnings } = await pruneCss(
+      {},
+      ":root{--cds-a:1}.bx--btn{color:var(--cds-a)}.app{color:var(--cds-text-01)}",
+    );
 
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
-
-    const messages = mockCompiler.compilation.warnings.map((w) => w.message);
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain(
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0].message).toContain(
       "  --cds-text-01: a v10 name, now --cds-text-primary",
     );
   });
@@ -195,17 +185,6 @@ describe("OptimizeCssPlugin", () => {
 
     plugin.apply(asCompiler(mockCompiler));
     expect(mockCompiler.hooks.thisCompilation.tap).not.toHaveBeenCalled();
-  });
-
-  test("skips processing if no Carbon Svelte imports are found", () => {
-    const plugin = new OptimizeCssPlugin();
-    const mockCompiler = createMockCompiler({
-      assets: { "styles.css": { source: () => "body { color: red; }" } },
-      moduleResources: ["regular-component.svelte"],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    expect(mockCompiler.compilation.updateAsset).not.toHaveBeenCalled();
   });
 
   test("warns when no Carbon component was imported", async () => {
@@ -256,17 +235,16 @@ describe("OptimizeCssPlugin", () => {
 
   test("processes CSS files when Carbon Svelte imports are found", async () => {
     const plugin = new OptimizeCssPlugin();
-    const carbonComponent = carbonButton;
-    const cssContent =
-      ".bx--btn { color: blue; } .bx--accordion { color: red; }";
-
     const mockCompiler = createMockCompiler({
       assets: {
-        "styles.css": { source: () => cssContent },
+        "styles.css": {
+          source: () =>
+            ".bx--btn { color: blue; } .bx--accordion { color: red; }",
+        },
         // Nothing to prune: the asset and its source map stay as they are.
         "app.css": { source: () => "body { color: red; }" },
       },
-      moduleResources: [carbonComponent],
+      moduleResources: [carbonButton],
     });
 
     plugin.apply(asCompiler(mockCompiler));
@@ -274,10 +252,9 @@ describe("OptimizeCssPlugin", () => {
     expect(mockCompiler.compilation.warnings).toEqual([]);
 
     expect(mockCompiler.compilation.updateAsset).toHaveBeenCalledTimes(1);
-    expect(mockCompiler.compilation.updateAsset).toHaveBeenCalledWith(
-      "styles.css",
-      expect.any(Object),
-    );
+    const [[id, written]] = mockCompiler.compilation.updateAsset.mock.calls;
+    expect(id).toBe("styles.css");
+    expect(written.source()).toBe(".bx--btn { color: blue; }");
   });
 
   test("removes Carbon tokens nothing in the build reads", async () => {
@@ -351,73 +328,42 @@ describe("OptimizeCssPlugin", () => {
   });
 
   test("handles Buffer input correctly", async () => {
-    const plugin = new OptimizeCssPlugin();
-    const carbonComponent = carbonButton;
-    const cssContent = Buffer.from(
-      ".bx--btn { color: blue; } .bx--accordion { color: red; }",
+    const { css, warnings } = await pruneCss(
+      {},
+      Buffer.from(".bx--btn { color: blue; } .bx--accordion { color: red; }"),
     );
 
-    const mockCompiler = createMockCompiler({
-      assets: {
-        "styles.css": { source: () => cssContent },
-      },
-      moduleResources: [carbonComponent],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
-    expect(mockCompiler.compilation.warnings).toEqual([]);
-
-    expect(mockCompiler.compilation.updateAsset).toHaveBeenCalledWith(
-      "styles.css",
-      expect.any(Object),
-    );
+    expect(warnings).toEqual([]);
+    expect(css).toBe(".bx--btn { color: blue; }");
   });
 
-  test("respects silent option for printing diff", async () => {
+  test("logs the size summary", async () => {
     const consoleSpy = jest.spyOn(console, "log").mockImplementation();
-    const plugin = new OptimizeCssPlugin({ silent: false });
-    const carbonComponent = carbonButton;
-    // CSS must shrink after optimization or printDiff skips logging (same kB)
-    const cssWithUnusedCarbon = `* { box-sizing: border-box }
+    const { warnings } = await pruneCss(
+      {},
+      `* { box-sizing: border-box }
 .bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
+.bx--accordion { background: yellow }`,
+    );
 
-    const mockCompiler = createMockCompiler({
-      assets: {
-        "styles.css": { source: () => cssWithUnusedCarbon },
-      },
-      moduleResources: [carbonComponent],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
-    expect(mockCompiler.compilation.warnings).toEqual([]);
-
-    expect(consoleSpy).toHaveBeenCalled();
+    expect(warnings).toEqual([]);
+    expect(
+      stripVTControlCharacters(String(consoleSpy.mock.calls[0][0])),
+    ).toContain("carbon-preprocess-svelte: pruned Carbon CSS\n  styles.css");
     consoleSpy.mockRestore();
   });
 
   test("says there was nothing to prune when nothing is removed", async () => {
     const consoleSpy = jest.spyOn(console, "log").mockImplementation();
-    const plugin = new OptimizeCssPlugin({ silent: false });
-    const carbonComponent = carbonButton;
     // Button is imported and .bx--btn is the only Carbon class, so nothing is
     // pruned even though Carbon imports exist (e.g. a secondary stylesheet).
-    const cssWithOnlyUsedCarbon = `* { box-sizing: border-box }
-.bx--btn { color: blue }`;
+    const { warnings } = await pruneCss(
+      {},
+      `* { box-sizing: border-box }
+.bx--btn { color: blue }`,
+    );
 
-    const mockCompiler = createMockCompiler({
-      assets: {
-        "styles.css": { source: () => cssWithOnlyUsedCarbon },
-      },
-      moduleResources: [carbonComponent],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
-    expect(mockCompiler.compilation.warnings).toEqual([]);
-
+    expect(warnings).toEqual([]);
     expect(
       consoleSpy.mock.calls.map(([line]) =>
         stripVTControlCharacters(String(line)),
@@ -427,50 +373,27 @@ describe("OptimizeCssPlugin", () => {
   });
 
   test("prunes legacy single-hyphen Carbon selectors by default", async () => {
-    const plugin = new OptimizeCssPlugin({ silent: true });
-    const carbonComponent = carbonButton;
-    const cssContent = `.bx--btn { color: blue }
-.bx-slider-text-input { appearance: textfield }`;
+    const { css, warnings } = await pruneCss(
+      { silent: true },
+      `.bx--btn { color: blue }
+.bx-slider-text-input { appearance: textfield }`,
+    );
 
-    const mockCompiler = createMockCompiler({
-      assets: {
-        "styles.css": { source: () => cssContent },
-      },
-      moduleResources: [carbonComponent],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
-    expect(mockCompiler.compilation.warnings).toEqual([]);
-
-    const [, asset] = mockCompiler.compilation.updateAsset.mock.calls[0];
-    expect(asset.source()).toEqual(".bx--btn { color: blue }");
+    expect(warnings).toEqual([]);
+    expect(css).toEqual(".bx--btn { color: blue }");
   });
 
   test("keeps literal bx-- classes found in app modules", async () => {
-    const plugin = new OptimizeCssPlugin({ silent: true });
-    const carbonComponent = carbonButton;
-    const cssContent = `.bx--btn { color: blue }
+    const { css, warnings } = await pruneCss(
+      { silent: true },
+      `.bx--btn { color: blue }
 .bx--accordion { background: yellow }
-.bx--data-table { background: red }`;
+.bx--data-table { background: red }`,
+      { modules: [ACCORDION_MODULE] },
+    );
 
-    const mockCompiler = createMockCompiler({
-      assets: { "styles.css": { source: () => cssContent } },
-      moduleResources: [
-        carbonComponent,
-        {
-          resource: "/app/src/App.js",
-          source: 'const c = "bx--accordion";',
-        },
-      ],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
-    expect(mockCompiler.compilation.warnings).toEqual([]);
-
-    const [, asset] = mockCompiler.compilation.updateAsset.mock.calls[0];
-    expect(asset.source()).toEqual(
+    expect(warnings).toEqual([]);
+    expect(css).toEqual(
       `.bx--btn { color: blue }
 .bx--accordion { background: yellow }`,
     );
@@ -485,27 +408,16 @@ describe("OptimizeCssPlugin", () => {
         '<div class="bx--accordion"></div>',
       );
 
-      const plugin = new OptimizeCssPlugin({
-        silent: true,
-        content: ["src/**/*.svelte"],
-      });
-      const carbonComponent = carbonButton;
-      const cssContent = `.bx--btn { color: blue }
+      const { css, warnings } = await pruneCss(
+        { content: ["src/**/*.svelte"] },
+        `.bx--btn { color: blue }
 .bx--accordion { background: yellow }
-.bx--data-table { background: red }`;
+.bx--data-table { background: red }`,
+        { context: dir },
+      );
 
-      const mockCompiler = createMockCompiler({
-        assets: { "styles.css": { source: () => cssContent } },
-        moduleResources: [carbonComponent],
-        context: dir,
-      });
-
-      plugin.apply(asCompiler(mockCompiler));
-      await mockCompiler.waitForProcessAssets();
-      expect(mockCompiler.compilation.warnings).toEqual([]);
-
-      const [, asset] = mockCompiler.compilation.updateAsset.mock.calls[0];
-      expect(asset.source()).toEqual(
+      expect(warnings).toEqual([]);
+      expect(css).toEqual(
         `.bx--btn { color: blue }
 .bx--accordion { background: yellow }`,
       );
@@ -515,114 +427,68 @@ describe("OptimizeCssPlugin", () => {
   });
 
   test("scanModules: false ignores app modules", async () => {
-    const plugin = new OptimizeCssPlugin({ silent: true, scanModules: false });
-    const carbonComponent = carbonButton;
-    const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
+    const { css, warnings } = await pruneCss(
+      { silent: true, scanModules: false },
+      `.bx--btn { color: blue }
+.bx--accordion { background: yellow }`,
+      { modules: [ACCORDION_MODULE] },
+    );
 
-    const mockCompiler = createMockCompiler({
-      assets: { "styles.css": { source: () => cssContent } },
-      moduleResources: [
-        carbonComponent,
-        {
-          resource: "/app/src/App.js",
-          source: 'const c = "bx--accordion";',
-        },
-      ],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
-    expect(mockCompiler.compilation.warnings).toEqual([]);
-
-    const [, asset] = mockCompiler.compilation.updateAsset.mock.calls[0];
-    expect(asset.source()).toEqual(".bx--btn { color: blue }");
+    expect(warnings).toEqual([]);
+    expect(css).toEqual(".bx--btn { color: blue }");
   });
 
   test("does not scan CSS modules, virtual modules, or Carbon's own sources", async () => {
-    const plugin = new OptimizeCssPlugin({ silent: true });
-    const carbonComponent = carbonButton;
-    const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
+    const { css, warnings } = await pruneCss(
+      { silent: true },
+      `.bx--btn { color: blue }
+.bx--accordion { background: yellow }`,
+      {
+        modules: [
+          { resource: "/app/styles.css", source: "bx--accordion" },
+          { resource: "\0virtual:thing", source: "bx--accordion" },
+          {
+            resource: `node_modules/${CarbonSvelte.Components}/src/utils/x.js`,
+            source: "bx--accordion",
+          },
+        ],
+      },
+    );
 
-    const mockCompiler = createMockCompiler({
-      assets: { "styles.css": { source: () => cssContent } },
-      moduleResources: [
-        carbonComponent,
-        { resource: "/app/styles.css", source: "bx--accordion" },
-        { resource: "\0virtual:thing", source: "bx--accordion" },
-        {
-          resource: `node_modules/${CarbonSvelte.Components}/src/utils/x.js`,
-          source: "bx--accordion",
-        },
-      ],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
-    expect(mockCompiler.compilation.warnings).toEqual([]);
-
-    const [, asset] = mockCompiler.compilation.updateAsset.mock.calls[0];
-    expect(asset.source()).toEqual(".bx--btn { color: blue }");
+    expect(warnings).toEqual([]);
+    expect(css).toEqual(".bx--btn { color: blue }");
   });
 
   test("ignores a module whose originalSource() throws", async () => {
-    const plugin = new OptimizeCssPlugin({ silent: true });
-    const carbonComponent = carbonButton;
-    const cssContent =
-      ".bx--btn { color: blue }\n.bx--accordion { color: red }";
+    const { css, warnings } = await pruneCss(
+      { silent: true },
+      ".bx--btn { color: blue }\n.bx--accordion { color: red }",
+      { modules: [{ resource: "/app/src/Broken.js", throwOnSource: true }] },
+    );
 
-    const mockCompiler = createMockCompiler({
-      assets: { "styles.css": { source: () => cssContent } },
-      moduleResources: [
-        carbonComponent,
-        { resource: "/app/src/Broken.js", throwOnSource: true },
-      ],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await expect(mockCompiler.waitForProcessAssets()).resolves.toBeUndefined();
-    expect(mockCompiler.compilation.warnings).toEqual([]);
-
-    expect(mockCompiler.compilation.updateAsset).toHaveBeenCalled();
+    expect(warnings).toEqual([]);
+    expect(css).toEqual(".bx--btn { color: blue }");
   });
 
   test("dryRun does not call updateAsset", async () => {
-    const plugin = new OptimizeCssPlugin({ dryRun: true, silent: true });
-    const carbonComponent = carbonButton;
-    const cssContent =
-      ".bx--btn { color: blue }\n.bx--accordion { background: yellow }";
+    const { updateAsset, warnings } = await pruneCss(
+      { dryRun: true, silent: true },
+      ".bx--btn { color: blue }\n.bx--accordion { background: yellow }",
+    );
 
-    const mockCompiler = createMockCompiler({
-      assets: { "styles.css": { source: () => cssContent } },
-      moduleResources: [carbonComponent],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
-    expect(mockCompiler.compilation.warnings).toEqual([]);
-
-    expect(mockCompiler.compilation.updateAsset).not.toHaveBeenCalled();
+    expect(warnings).toEqual([]);
+    expect(updateAsset).not.toHaveBeenCalled();
   });
 
   test("report prints detected components and assets", async () => {
     const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
-    const plugin = new OptimizeCssPlugin({ report: true, silent: true });
-    const carbonComponent = carbonButton;
-    const cssContent = `.bx--btn { color: blue }
+    await pruneCss(
+      { report: true, silent: true },
+      `.bx--btn { color: blue }
 .bx--accordion { background: yellow }
-.bx--data-table { background: red }`;
-
-    const mockCompiler = createMockCompiler({
-      assets: { "styles.css": { source: () => cssContent } },
-      moduleResources: [
-        carbonComponent,
-        { resource: "/app/src/App.js", source: 'const c = "bx--accordion";' },
-      ],
-    });
-
-    plugin.apply(asCompiler(mockCompiler));
-    await mockCompiler.waitForProcessAssets();
+.bx--data-table { background: red }`,
+      { modules: [ACCORDION_MODULE] },
+    );
 
     const lines = consoleSpy.mock.calls.map((call) => call.join(" "));
 
@@ -649,29 +515,19 @@ describe("OptimizeCssPlugin", () => {
   test("warns when content globs match nothing", async () => {
     const dir = mkdtempSync(join(tmpdir(), "optimize-css-plugin-"));
     try {
-      const plugin = new OptimizeCssPlugin({ content: ["nope/**/*.svelte"] });
-      const carbonComponent = carbonButton;
-      const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
-
-      const mockCompiler = createMockCompiler({
-        assets: { "styles.css": { source: () => cssContent } },
-        moduleResources: [carbonComponent],
-        context: dir,
-      });
-
-      plugin.apply(asCompiler(mockCompiler));
-      await mockCompiler.waitForProcessAssets();
-
-      expect(mockCompiler.compilation.warnings).toHaveLength(1);
-      const [warning] = mockCompiler.compilation.warnings;
-      expect(warning).toBeInstanceOf(mockCompiler.webpack.WebpackError);
-      expect(warning.message).toEqual(
-        contentMatchedNothing(["nope/**/*.svelte"], dir),
+      const { compiler, css, warnings } = await pruneCss(
+        { content: ["nope/**/*.svelte"] },
+        `.bx--btn { color: blue }
+.bx--accordion { background: yellow }`,
+        { context: dir },
       );
 
-      const [, asset] = mockCompiler.compilation.updateAsset.mock.calls[0];
-      expect(asset.source()).toEqual(".bx--btn { color: blue }");
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toBeInstanceOf(compiler.webpack.WebpackError);
+      expect(warnings[0].message).toEqual(
+        contentMatchedNothing(["nope/**/*.svelte"], dir),
+      );
+      expect(css).toEqual(".bx--btn { color: blue }");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -680,52 +536,13 @@ describe("OptimizeCssPlugin", () => {
   test("silent suppresses the content-globs-matched-nothing warning", async () => {
     const dir = mkdtempSync(join(tmpdir(), "optimize-css-plugin-"));
     try {
-      const plugin = new OptimizeCssPlugin({
-        silent: true,
-        content: ["nope/**/*.svelte"],
-      });
-      const carbonComponent = carbonButton;
-      const cssContent = ".bx--btn { color: blue }";
-
-      const mockCompiler = createMockCompiler({
-        assets: { "styles.css": { source: () => cssContent } },
-        moduleResources: [carbonComponent],
-        context: dir,
-      });
-
-      plugin.apply(asCompiler(mockCompiler));
-      await mockCompiler.waitForProcessAssets();
-
-      expect(mockCompiler.compilation.warnings).toEqual([]);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  test("does not warn when content globs match", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "optimize-css-plugin-"));
-    try {
-      mkdirSync(join(dir, "src"));
-      writeFileSync(
-        join(dir, "src", "App.svelte"),
-        '<div class="bx--accordion"></div>',
+      const { warnings } = await pruneCss(
+        { silent: true, content: ["nope/**/*.svelte"] },
+        ".bx--btn { color: blue }",
+        { context: dir },
       );
 
-      const plugin = new OptimizeCssPlugin({ content: ["src/**/*.svelte"] });
-      const carbonComponent = carbonButton;
-      const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
-
-      const mockCompiler = createMockCompiler({
-        assets: { "styles.css": { source: () => cssContent } },
-        moduleResources: [carbonComponent],
-        context: dir,
-      });
-
-      plugin.apply(asCompiler(mockCompiler));
-      await mockCompiler.waitForProcessAssets();
-
-      expect(mockCompiler.compilation.warnings).toEqual([]);
+      expect(warnings).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
