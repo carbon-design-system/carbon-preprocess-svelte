@@ -81,6 +81,8 @@ async function buildProject() {
     splitting: true,
     // Never bundle svelte: an import of it fails the check below instead.
     external: ["svelte", "svelte/*"],
+    // Watch mode prints the errors and waits for the next save.
+    throw: false,
   });
 
   if (!result.success) {
