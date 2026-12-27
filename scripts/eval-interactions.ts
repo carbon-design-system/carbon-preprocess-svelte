@@ -33,7 +33,7 @@ import { parseArgs } from "node:util";
 import { $ } from "bun";
 import { type Browser, chromium, type Page } from "statius";
 import { buildGolden, GOLDEN_VARIANTS } from "./golden-build";
-import { GOLDEN_SCENARIOS } from "./golden-steps";
+import { GOLDEN_SCENARIOS, type Step } from "./golden-steps";
 import { mapParallel } from "./parallel";
 
 const { values: args } = parseArgs({
@@ -46,8 +46,6 @@ const { values: args } = parseArgs({
 const ROOT = path.resolve(import.meta.dir, "..");
 const OUT = path.join(ROOT, ".context/eval-interactions");
 const MATRIX_VARIANTS = ["baseline", "css", "full"];
-
-type Step = { name: string; run: (page: Page) => Promise<unknown> };
 
 /** Clicks an empty spot, so the next Tab starts from the top of the page. */
 const clickCorner = (page: Page) => page.mouse.click(1, 1);
