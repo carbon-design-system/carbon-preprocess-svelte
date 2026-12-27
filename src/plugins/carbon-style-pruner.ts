@@ -284,7 +284,7 @@ export function createCarbonStylePruner(
 
   return (source) => {
     const pruned = pruneFor(source)(source);
-    let removed = pruned.rules + pruned.declarations;
+    let removed = pruned.rules + pruned.selectors + pruned.declarations;
     const result = filterCss(pruned.css, {
       readDecls: READ_DECLS,
       rule(rule) {

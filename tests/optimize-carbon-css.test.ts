@@ -66,6 +66,15 @@ describe("optimizeCarbonCss", () => {
     expect(result.removed).toBeGreaterThan(0);
   });
 
+  test("counts a selector removed from a rule that stays", async () => {
+    // Bundlers and the CLI write a file only when something was removed.
+    expect(
+      await optimizeCarbonCss(".bx--tag,.mine{color:red}", {
+        components: ["Button"],
+      }),
+    ).toEqual({ css: ".mine{color:red}", removed: 1 });
+  });
+
   test("`fontDisplay` sets IBM Plex's", async () => {
     const css =
       "@font-face{font-display:auto;font-family:IBM Plex Mono}.bx--btn{color:red}";
