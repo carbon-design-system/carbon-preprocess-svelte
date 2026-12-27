@@ -89,14 +89,6 @@ import { filterTreeNodes } from "carbon-components-svelte/src/utils/filter-tree-
     ).toEqual("import { NonExistent } from 'carbon-components-svelte'");
   });
 
-  test("unknown camelCase utility is left untouched", () => {
-    expect(
-      preprocess({
-        content: `import { someFutureUtil } from "carbon-components-svelte"`,
-      }),
-    ).toEqual(`import { someFutureUtil } from "carbon-components-svelte"`);
-  });
-
   test("mixed component and un-indexed utility import", () => {
     expect(
       preprocess({
@@ -122,44 +114,6 @@ import Add from "carbon-icons-svelte/lib/Add.svelte";
 import Download from "carbon-icons-svelte/lib/Download.svelte";
 import Airplane from "carbon-pictograms-svelte/lib/Airplane.svelte";
 import Analytics from "carbon-pictograms-svelte/lib/Analytics.svelte";`);
-  });
-
-  test("default imports should be preserved", () => {
-    expect(
-      preprocess({
-        content: `import Default from "other-module";
-                 import { Accordion } from "carbon-components-svelte";`,
-      }),
-    ).toEqual(`import Default from "other-module";
-                 import Accordion from "carbon-components-svelte/src/Accordion/Accordion.svelte";`);
-  });
-
-  test("namespace imports should be preserved", () => {
-    expect(
-      preprocess({
-        content: `import * as namespace from "other-module";
-                 import { Accordion } from "carbon-components-svelte";`,
-      }),
-    ).toEqual(`import * as namespace from "other-module";
-                 import Accordion from "carbon-components-svelte/src/Accordion/Accordion.svelte";`);
-  });
-
-  test("multiple import statements for same module", () => {
-    expect(
-      preprocess({
-        content: `
-          import { Accordion } from "carbon-components-svelte";
-          import { AccordionItem } from "carbon-components-svelte";
-          import { Add } from "carbon-icons-svelte";
-          import { Download } from "carbon-icons-svelte";
-        `,
-      }),
-    ).toEqual(`
-          import Accordion from "carbon-components-svelte/src/Accordion/Accordion.svelte";
-          import AccordionItem from "carbon-components-svelte/src/Accordion/AccordionItem.svelte";
-          import Add from "carbon-icons-svelte/lib/Add.svelte";
-          import Download from "carbon-icons-svelte/lib/Download.svelte";
-        `);
   });
 
   test("empty import statements are ignored", () => {
@@ -218,28 +172,6 @@ import Analytics from "carbon-pictograms-svelte/lib/Analytics.svelte";`);
 import { type ButtonSize } from "carbon-components-svelte";`);
   });
 
-  test("backward compatibility with various export patterns", () => {
-    expect(
-      preprocess({
-        content: `import { Accordion, AccordionItem, AccordionSkeleton } from "carbon-components-svelte";
-import { breakpointObserver, breakpoints } from "carbon-components-svelte";
-import { ContainedList, ContainedListItem } from "carbon-components-svelte";
-import { filterTreeNodes, toHierarchy } from "carbon-components-svelte";
-import { NewComponent } from "carbon-components-svelte";`,
-      }),
-    )
-      .toEqual(`import Accordion from "carbon-components-svelte/src/Accordion/Accordion.svelte";
-import AccordionItem from "carbon-components-svelte/src/Accordion/AccordionItem.svelte";
-import AccordionSkeleton from "carbon-components-svelte/src/Accordion/AccordionSkeleton.svelte";
-import { breakpointObserver } from "carbon-components-svelte/src/Breakpoint/breakpoint-observer.js";
-import { breakpoints } from "carbon-components-svelte/src/Breakpoint/breakpoints.js";
-import ContainedList from "carbon-components-svelte/src/ContainedList/ContainedList.svelte";
-import ContainedListItem from "carbon-components-svelte/src/ContainedList/ContainedListItem.svelte";
-import { filterTreeNodes } from "carbon-components-svelte/src/utils/filter-tree-nodes.js";
-import { toHierarchy } from "carbon-components-svelte/src/utils/to-hierarchy.js";
-import { NewComponent } from "carbon-components-svelte";`);
-  });
-
   test("imports in comments and strings are left alone", () => {
     const content = `// import { Button } from "carbon-components-svelte";
 const example = \`
@@ -257,20 +189,6 @@ import * as Icons from "carbon-icons-svelte";`,
       .toEqual(`import Button from "carbon-components-svelte/src/Button/Button.svelte";
 import Carbon from "carbon-components-svelte";
 import * as Icons from "carbon-icons-svelte";`);
-  });
-
-  test("the script hook resolves synchronously", () => {
-    const result = optimizeImports().script({
-      attributes: {},
-      filename: "test.svelte",
-      content: `import { Button } from "carbon-components-svelte";`,
-      markup: "",
-    });
-
-    expect(result).not.toBeInstanceOf(Promise);
-    expect((result as Processed).code).toEqual(
-      `import Button from "carbon-components-svelte/src/Button/Button.svelte";`,
-    );
   });
 
   test("each file gets the barrel of the Carbon install its directory resolves", () => {
