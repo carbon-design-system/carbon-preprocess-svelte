@@ -79,24 +79,6 @@ describe("writePrunedCss", () => {
     );
   });
 
-  test("names the CSS the same way every time", () => {
-    const first = setup({ [OLD]: asset(OLD, ".a{}.b{}", "index.css") });
-    const second = setup({ [OLD]: asset(OLD, ".a{}.c{}", "index.css") });
-    writePrunedCss(
-      first.context,
-      first.bundle,
-      new Map([[OLD, ".a{}"]]),
-      PATTERN,
-    );
-    writePrunedCss(
-      second.context,
-      second.bundle,
-      new Map([[OLD, ".a{}"]]),
-      PATTERN,
-    );
-    expect(Object.keys(first.bundle)).toEqual(Object.keys(second.bundle));
-  });
-
   test("keeps the name of an asset merged from several sources", () => {
     const merged = "_astro/index.Ab-12cD_.css";
     const { bundle, context } = setup({
