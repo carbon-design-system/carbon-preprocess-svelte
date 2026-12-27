@@ -88,6 +88,43 @@ function graphContext(...moduleIds: string[]) {
   };
 }
 
+/** Runs a build that renders Button and transforms `modules` (code by id). */
+async function pruneCss(
+  options: OptimizeCssOptions,
+  css: string,
+  {
+    modules = {},
+    config,
+  }: {
+    modules?: Record<string, string>;
+    config?: Parameters<ResolvedPlugin["configResolved"]>[0];
+  } = {},
+) {
+  const plugin = resolvePlugin(optimizeCss(options));
+  const warn = jest.fn();
+  await plugin.buildStart();
+  if (config) plugin.configResolved(config);
+  importButton(plugin);
+  for (const [id, code] of Object.entries(modules)) plugin.transform(code, id);
+  const bundle = makeCssBundle(css);
+  await plugin.generateBundle.call({ warn }, {}, bundle);
+  return { source: (bundle["styles.css"] as OutputAsset).source, warn };
+}
+
+/** A context whose module graph holds Button, its app module and `script`. */
+function codeContext(script: string) {
+  const modules: Record<string, string> = {
+    [buttonApp]: BUTTON_APP,
+    [carbonComponent]: "",
+    "/app/src/theme.ts": script,
+  };
+  return {
+    warn: jest.fn(),
+    getModuleIds: () => Object.keys(modules)[Symbol.iterator](),
+    getModuleInfo: (id: string) => ({ code: modules[id] }),
+  };
+}
+
 describe("optimizeCss (Vite plugin): Carbon can't be read", () => {
   test("warns once and leaves CSS unpruned", async () => {
     const project = createFakeProject();
@@ -124,21 +161,14 @@ describe("optimizeCss (Vite plugin)", () => {
   });
 
   test("prunes unused Carbon classes when a component is imported", async () => {
-    const plugin = resolvePlugin(optimizeCss({ silent: true }));
-    const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
-    const ctx = { warn: jest.fn() };
-
-    await plugin.buildStart();
-    importButton(plugin);
-
-    const bundle = makeCssBundle(cssContent);
-    await plugin.generateBundle.call(ctx, {}, bundle);
-
-    expect((bundle["styles.css"] as OutputAsset).source).toEqual(
-      ".bx--btn { color: blue }",
+    const { source, warn } = await pruneCss(
+      { silent: true },
+      `.bx--btn { color: blue }
+.bx--accordion { background: yellow }`,
     );
-    expect(ctx.warn).not.toHaveBeenCalled();
+
+    expect(source).toEqual(".bx--btn { color: blue }");
+    expect(warn).not.toHaveBeenCalled();
   });
 
   test("does not leak imported component ids into the next build", async () => {
@@ -181,17 +211,9 @@ describe("optimizeCss (Vite plugin)", () => {
     const plugin = resolvePlugin(optimizeCss({ silent: true }));
     await plugin.buildStart();
     importButton(plugin);
-    const script = "/app/src/theme.ts";
-    const modules: Record<string, string> = {
-      [buttonApp]: BUTTON_APP,
-      [carbonComponent]: "",
-      [script]: 'el.style.setProperty("color", "var(--cds-ai-aura-end)")',
-    };
-    const ctx = {
-      warn: jest.fn(),
-      getModuleIds: () => Object.keys(modules)[Symbol.iterator](),
-      getModuleInfo: (id: string) => ({ code: modules[id] }),
-    };
+    const ctx = codeContext(
+      'el.style.setProperty("color", "var(--cds-ai-aura-end)")',
+    );
     const bundle = makeCssBundle(
       ":root{--cds-ai-aura-start:1;--cds-ai-aura-end:2;--cds-ai-aura-hover-start:3}.bx--btn{color:var(--cds-ai-aura-start)}",
     );
@@ -227,33 +249,20 @@ describe("optimizeCss (Vite plugin)", () => {
   });
 
   test("doesn't warn about an undeclared token read with a fallback", async () => {
-    const plugin = resolvePlugin(optimizeCss());
-    plugin.configResolved({ root: process.cwd(), logger: quietLogger });
-    await plugin.buildStart();
-    importButton(plugin);
-    const ctx = graphContext(carbonComponent);
-    const css =
-      ":root{--cds-layer-01:#fff}.bx--btn{background:var(--cds-layer-01)}.app{gap:var(--cds-grid-gutter, 2rem)}";
-    await plugin.generateBundle.call(ctx, {}, makeCssBundle(css));
-    expect(ctx.warn).not.toHaveBeenCalled();
+    const { warn } = await pruneCss(
+      {},
+      ":root{--cds-layer-01:#fff}.bx--btn{background:var(--cds-layer-01)}.app{gap:var(--cds-grid-gutter, 2rem)}",
+    );
+    expect(warn).not.toHaveBeenCalled();
   });
 
   test("keeps no token for a script that only sets them, as Carbon's Theme does", async () => {
     const plugin = resolvePlugin(optimizeCss({ silent: true }));
     await plugin.buildStart();
     importButton(plugin);
-    const script = "/app/src/theme.ts";
-    const modules: Record<string, string> = {
-      [buttonApp]: BUTTON_APP,
-      [carbonComponent]: "",
-      [script]:
-        "for (const [token, value] of entries) root.style.setProperty(`--cds-${token}`, value);",
-    };
-    const ctx = {
-      warn: jest.fn(),
-      getModuleIds: () => Object.keys(modules)[Symbol.iterator](),
-      getModuleInfo: (id: string) => ({ code: modules[id] }),
-    };
+    const ctx = codeContext(
+      "for (const [token, value] of entries) root.style.setProperty(`--cds-${token}`, value);",
+    );
     const bundle = makeCssBundle(
       ":root{--cds-ai-aura-start:1;--cds-ai-aura-end:2}.bx--btn{color:var(--cds-ai-aura-start)}",
     );
@@ -269,17 +278,7 @@ describe("optimizeCss (Vite plugin)", () => {
     plugin.configResolved({ root: process.cwd(), logger: quietLogger });
     await plugin.buildStart();
     importButton(plugin);
-    const script = "/app/src/brand.ts";
-    const modules: Record<string, string> = {
-      [buttonApp]: BUTTON_APP,
-      [carbonComponent]: "",
-      [script]: 'root.style.setProperty("--cds-brand-x", "#f00");',
-    };
-    const ctx = {
-      warn: jest.fn(),
-      getModuleIds: () => Object.keys(modules)[Symbol.iterator](),
-      getModuleInfo: (id: string) => ({ code: modules[id] }),
-    };
+    const ctx = codeContext('root.style.setProperty("--cds-brand-x", "#f00");');
     const css =
       ":root{--cds-layer-01:#fff}.bx--btn{background:var(--cds-layer-01);color:var(--cds-brand-x)}";
     await plugin.generateBundle.call(ctx, {}, makeCssBundle(css));
@@ -287,20 +286,16 @@ describe("optimizeCss (Vite plugin)", () => {
   });
 
   test("`fontDisplay` sets IBM Plex's, and leaves other fonts alone", async () => {
-    const plugin = resolvePlugin(
-      optimizeCss({ silent: true, fontDisplay: "swap" }),
-    );
-    await plugin.buildStart();
-    importButton(plugin);
-
     const plex =
       "@font-face{font-display:auto;font-family:IBM Plex Sans;src:url(a.woff2)}";
     const other =
       "@font-face{font-display:auto;font-family:Inter;src:url(b.woff2)}";
-    const bundle = makeCssBundle(`${plex}${other}.bx--btn{color:red}`);
-    await plugin.generateBundle.call({ warn: jest.fn() }, {}, bundle);
+    const { source } = await pruneCss(
+      { silent: true, fontDisplay: "swap" },
+      `${plex}${other}.bx--btn{color:red}`,
+    );
 
-    expect((bundle["styles.css"] as OutputAsset).source).toBe(
+    expect(source).toBe(
       `${plex.replace("auto", "swap")}${other}.bx--btn{color:red}`,
     );
   });
@@ -327,18 +322,12 @@ describe("optimizeCss (Vite plugin)", () => {
   });
 
   test("prunes around Vite's hash marker and puts it back", async () => {
-    const plugin = resolvePlugin(optimizeCss({ silent: true }));
-    await plugin.buildStart();
-    importButton(plugin);
-
-    const bundle = makeCssBundle(
+    const { source } = await pruneCss(
+      { silent: true },
       ".bx--btn { color: blue }\n.bx--accordion { background: yellow }/*$vite$:1*/",
     );
-    await plugin.generateBundle.call({ warn: jest.fn() }, {}, bundle);
 
-    expect((bundle["styles.css"] as OutputAsset).source).toBe(
-      ".bx--btn { color: blue }/*$vite$:1*/",
-    );
+    expect(source).toBe(".bx--btn { color: blue }/*$vite$:1*/");
   });
 
   test("hashes what it keeps into chunks that name CSS", async () => {
@@ -368,86 +357,61 @@ describe("optimizeCss (Vite plugin)", () => {
   });
 
   test("keeps literal bx-- classes found in app modules", async () => {
-    const plugin = resolvePlugin(optimizeCss({ silent: true }));
-    const cssContent = `.bx--btn { color: blue }
+    const { source } = await pruneCss(
+      { silent: true },
+      `.bx--btn { color: blue }
 .bx--accordion { background: yellow }
-.bx--data-table { background: red }`;
+.bx--data-table { background: red }`,
+      { modules: { "/app/src/App.svelte": 'const c = "bx--accordion";' } },
+    );
 
-    await plugin.buildStart();
-    importButton(plugin);
-    plugin.transform('const c = "bx--accordion";', "/app/src/App.svelte");
-
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    await plugin.generateBundle.call(ctx, {}, bundle);
-
-    expect((bundle["styles.css"] as OutputAsset).source).toEqual(
+    expect(source).toEqual(
       `.bx--btn { color: blue }
 .bx--accordion { background: yellow }`,
     );
   });
 
   test("scanModules: false ignores app modules", async () => {
-    const plugin = resolvePlugin(
-      optimizeCss({ silent: true, scanModules: false }),
+    const { source } = await pruneCss(
+      { silent: true, scanModules: false },
+      `.bx--btn { color: blue }
+.bx--accordion { background: yellow }`,
+      { modules: { "/app/src/App.svelte": 'const c = "bx--accordion";' } },
     );
-    const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
 
-    await plugin.buildStart();
-    importButton(plugin);
-    plugin.transform('const c = "bx--accordion";', "/app/src/App.svelte");
-
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    await plugin.generateBundle.call(ctx, {}, bundle);
-
-    expect((bundle["styles.css"] as OutputAsset).source).toEqual(
-      ".bx--btn { color: blue }",
-    );
+    expect(source).toEqual(".bx--btn { color: blue }");
   });
 
   test("does not scan CSS modules or virtual modules", async () => {
-    const plugin = resolvePlugin(optimizeCss({ silent: true }));
-    const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
-
-    await plugin.buildStart();
-    importButton(plugin);
-    plugin.transform(
-      "bx--accordion",
-      "/app/src/App.svelte?svelte&type=style&lang.css",
+    const { source } = await pruneCss(
+      { silent: true },
+      `.bx--btn { color: blue }
+.bx--accordion { background: yellow }`,
+      {
+        modules: {
+          "/app/src/App.svelte?svelte&type=style&lang.css": "bx--accordion",
+          "\0virtual:thing": "bx--accordion",
+        },
+      },
     );
-    plugin.transform("bx--accordion", "\0virtual:thing");
 
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    await plugin.generateBundle.call(ctx, {}, bundle);
-
-    expect((bundle["styles.css"] as OutputAsset).source).toEqual(
-      ".bx--btn { color: blue }",
-    );
+    expect(source).toEqual(".bx--btn { color: blue }");
   });
 
   test("does not scan Carbon's own non-component sources", async () => {
-    const plugin = resolvePlugin(optimizeCss({ silent: true }));
-    const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
-
-    await plugin.buildStart();
-    importButton(plugin);
-    plugin.transform(
-      "bx--accordion",
-      `/n/node_modules/${CarbonSvelte.Components}/src/utils/x.js`,
+    const { source } = await pruneCss(
+      { silent: true },
+      `.bx--btn { color: blue }
+.bx--accordion { background: yellow }`,
+      {
+        modules: {
+          [`/n/node_modules/${CarbonSvelte.Components}/src/utils/x.js`]:
+            "bx--accordion",
+        },
+      },
     );
 
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    await plugin.generateBundle.call(ctx, {}, bundle);
-
-    expect((bundle["styles.css"] as OutputAsset).source).toEqual(
-      ".bx--btn { color: blue }",
-    );
+    expect(source).toEqual(".bx--btn { color: blue }");
   });
 
   test("clears module classes between watch-mode rebuilds", async () => {
@@ -556,28 +520,19 @@ describe("optimizeCss (Vite plugin)", () => {
         '<div class="bx--accordion"></div>',
       );
 
-      const plugin = resolvePlugin(
-        optimizeCss({
-          silent: true,
-          content: ["src/**/*.svelte"],
-        }),
-      );
-      const cssContent = `.bx--btn { color: blue }
+      const { source, warn } = await pruneCss(
+        { content: ["src/**/*.svelte"] },
+        `.bx--btn { color: blue }
 .bx--accordion { background: yellow }
-.bx--data-table { background: red }`;
+.bx--data-table { background: red }`,
+        { config: { root: dir, logger: quietLogger } },
+      );
 
-      await plugin.buildStart();
-      plugin.configResolved({ root: dir, logger: quietLogger });
-      importButton(plugin);
-
-      const bundle = makeCssBundle(cssContent);
-      const ctx = { warn: jest.fn() };
-      await plugin.generateBundle.call(ctx, {}, bundle);
-
-      expect((bundle["styles.css"] as OutputAsset).source).toEqual(
+      expect(source).toEqual(
         `.bx--btn { color: blue }
 .bx--accordion { background: yellow }`,
       );
+      expect(warn).not.toHaveBeenCalled();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -630,29 +585,18 @@ describe("optimizeCss (Vite plugin)", () => {
   test("warns when content globs match nothing", async () => {
     const dir = mkdtempSync(join(tmpdir(), "optimize-css-"));
     try {
-      const plugin = optimizeCss({ content: ["nope/**/*.svelte"] });
-      const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
-      const ctx = { warn: jest.fn() };
+      const { source, warn } = await pruneCss(
+        { content: ["nope/**/*.svelte"] },
+        `.bx--btn { color: blue }
+.bx--accordion { background: yellow }`,
+        { config: { root: dir, logger: quietLogger } },
+      );
 
-      // @ts-expect-error
-      await plugin.buildStart();
-      // @ts-expect-error
-      plugin.configResolved({ root: dir, logger: quietLogger });
-      // @ts-expect-error
-      importButton(plugin);
-
-      const bundle = makeCssBundle(cssContent);
-      // @ts-expect-error
-      await plugin.generateBundle.call(ctx, {}, bundle);
-
-      expect(ctx.warn).toHaveBeenCalledTimes(1);
-      expect(ctx.warn).toHaveBeenCalledWith(
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
         contentMatchedNothing(["nope/**/*.svelte"], dir),
       );
-      expect((bundle["styles.css"] as OutputAsset).source).toEqual(
-        ".bx--btn { color: blue }",
-      );
+      expect(source).toEqual(".bx--btn { color: blue }");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -661,60 +605,25 @@ describe("optimizeCss (Vite plugin)", () => {
   test("silent suppresses the content-globs-matched-nothing warning", async () => {
     const dir = mkdtempSync(join(tmpdir(), "optimize-css-"));
     try {
-      const plugin = resolvePlugin(
-        optimizeCss({ silent: true, content: ["nope/**/*.svelte"] }),
+      const { warn } = await pruneCss(
+        { silent: true, content: ["nope/**/*.svelte"] },
+        ".bx--btn { color: blue }",
+        { config: { root: dir, logger: quietLogger } },
       );
-      const cssContent = ".bx--btn { color: blue }";
-      const ctx = { warn: jest.fn() };
 
-      await plugin.buildStart();
-      plugin.configResolved({ root: dir, logger: quietLogger });
-      importButton(plugin);
-
-      const bundle = makeCssBundle(cssContent);
-      await plugin.generateBundle.call(ctx, {}, bundle);
-
-      expect(ctx.warn).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  test("dryRun leaves the asset untouched", async () => {
-    const plugin = optimizeCss({ dryRun: true, silent: true });
-    const cssContent =
-      ".bx--btn { color: blue }\n.bx--accordion { background: yellow }";
-
-    // @ts-expect-error
-    await plugin.buildStart();
-    // @ts-expect-error
-    importButton(plugin);
-
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    // @ts-expect-error
-    await plugin.generateBundle.call(ctx, {}, bundle);
-
-    expect((bundle["styles.css"] as OutputAsset).source).toEqual(cssContent);
-  });
-
   test("dryRun still logs the size diff and a dry-run line", async () => {
     const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
-    const plugin = optimizeCss({ dryRun: true, silent: false });
-    const cssContent =
+    const css =
       ".bx--btn { color: blue }\n.bx--accordion { background: yellow }";
+    const { source } = await pruneCss({ dryRun: true }, css);
 
-    // @ts-expect-error
-    await plugin.buildStart();
-    // @ts-expect-error
-    importButton(plugin);
-
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    // @ts-expect-error
-    await plugin.generateBundle.call(ctx, {}, bundle);
-
-    expect((bundle["styles.css"] as OutputAsset).source).toEqual(cssContent);
+    expect(source).toEqual(css);
     expect(
       consoleSpy.mock.calls.some((call) =>
         String(call[0]).startsWith(
@@ -728,18 +637,13 @@ describe("optimizeCss (Vite plugin)", () => {
 
   test("report prints detected components and assets", async () => {
     const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
-    const plugin = resolvePlugin(optimizeCss({ report: true, silent: true }));
-    const cssContent = `.bx--btn { color: blue }
+    await pruneCss(
+      { report: true, silent: true },
+      `.bx--btn { color: blue }
 .bx--accordion { background: yellow }
-.bx--data-table { background: red }`;
-
-    await plugin.buildStart();
-    importButton(plugin);
-    plugin.transform('const c = "bx--accordion";', "/app/src/App.svelte");
-
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    await plugin.generateBundle.call(ctx, {}, bundle);
+.bx--data-table { background: red }`,
+      { modules: { "/app/src/App.svelte": 'const c = "bx--accordion";' } },
+    );
 
     const lines = consoleSpy.mock.calls.map((call) => call.join(" "));
 
@@ -763,51 +667,14 @@ describe("optimizeCss (Vite plugin)", () => {
     consoleSpy.mockRestore();
   });
 
-  test("does not warn when content globs match", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "optimize-css-"));
-    try {
-      mkdirSync(join(dir, "src"));
-      writeFileSync(
-        join(dir, "src", "App.svelte"),
-        '<div class="bx--accordion"></div>',
-      );
-
-      const plugin = optimizeCss({ content: ["src/**/*.svelte"] });
-      const cssContent = `.bx--btn { color: blue }
-.bx--accordion { background: yellow }`;
-      const ctx = { warn: jest.fn() };
-
-      // @ts-expect-error
-      await plugin.buildStart();
-      // @ts-expect-error
-      plugin.configResolved({ root: dir, logger: quietLogger });
-      // @ts-expect-error
-      importButton(plugin);
-
-      const bundle = makeCssBundle(cssContent);
-      // @ts-expect-error
-      await plugin.generateBundle.call(ctx, {}, bundle);
-
-      expect(ctx.warn).not.toHaveBeenCalled();
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
   test("uses Vite's logger when configResolved ran", async () => {
     const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
-    const plugin = resolvePlugin(optimizeCss());
     const logger = { info: jest.fn() };
-    const cssContent =
-      ".bx--btn { color: blue }\n.bx--accordion { background: yellow }";
-
-    await plugin.buildStart();
-    plugin.configResolved({ root: process.cwd(), logger });
-    importButton(plugin);
-
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    await plugin.generateBundle.call(ctx, {}, bundle);
+    await pruneCss(
+      {},
+      ".bx--btn { color: blue }\n.bx--accordion { background: yellow }",
+      { config: { root: process.cwd(), logger } },
+    );
 
     expect(logger.info).toHaveBeenCalledTimes(1);
     const [message] = logger.info.mock.calls[0];
@@ -817,34 +684,22 @@ describe("optimizeCss (Vite plugin)", () => {
 
   test("falls back to console.log without Vite", async () => {
     const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
-    const plugin = resolvePlugin(optimizeCss());
-    const cssContent =
-      ".bx--btn { color: blue }\n.bx--accordion { background: yellow }";
-
-    await plugin.buildStart();
-    importButton(plugin);
-
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    await plugin.generateBundle.call(ctx, {}, bundle);
+    await pruneCss(
+      {},
+      ".bx--btn { color: blue }\n.bx--accordion { background: yellow }",
+    );
 
     expect(consoleSpy).toHaveBeenCalledTimes(1);
     expect(consoleSpy.mock.calls[0][0]).toMatch(SIZE_LINE);
   });
 
   test("silent suppresses the logger path too", async () => {
-    const plugin = resolvePlugin(optimizeCss({ silent: true }));
     const logger = { info: jest.fn() };
-    const cssContent =
-      ".bx--btn { color: blue }\n.bx--accordion { background: yellow }";
-
-    await plugin.buildStart();
-    plugin.configResolved({ root: process.cwd(), logger });
-    importButton(plugin);
-
-    const bundle = makeCssBundle(cssContent);
-    const ctx = { warn: jest.fn() };
-    await plugin.generateBundle.call(ctx, {}, bundle);
+    await pruneCss(
+      { silent: true },
+      ".bx--btn { color: blue }\n.bx--accordion { background: yellow }",
+      { config: { root: process.cwd(), logger } },
+    );
 
     expect(logger.info).not.toHaveBeenCalled();
   });
