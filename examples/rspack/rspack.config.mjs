@@ -48,10 +48,6 @@ export default {
         test: /\.css$/,
         type: "css",
       },
-      {
-        test: /node_modules\/svelte\/.*\.mjs$/,
-        resolve: { fullySpecified: false },
-      },
     ],
   },
   mode: NODE_ENV,
