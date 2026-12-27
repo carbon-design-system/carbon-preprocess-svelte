@@ -14,7 +14,7 @@
         "carbon-components-svelte-old": "npm:carbon-components-svelte@0.85.0",
         "knip": "^6.58.0",
         "ostia": "^0.8.1",
-        "statius": "^0.14.1",
+        "statius": "^0.15.0",
         "svelte": "^5.63.0",
         "svelte-ast": "^0.20.0",
         "svelte-lint": "^0.10.0",
@@ -438,7 +438,7 @@
 
     "stack-utils": ["stack-utils@2.0.6", "", { "dependencies": { "escape-string-regexp": "^2.0.0" } }, "sha512-XlkWvfIm6RmsWtNJx+uqtKLS8eqFbxUg0ZzLXqY0caEy9l7hruX8IpiDnjsLavoBgqCCR71TqWO8MaXYheJ3RQ=="],
 
-    "statius": ["statius@0.14.1", "", { "peerDependencies": { "axe-core": "^4.0.0" }, "optionalPeers": ["axe-core"], "bin": { "statius": "src/cli.ts" } }, "sha512-rD9GZFlu/AT+SMPViqsH0uGLj33bZVJ8bL9l1djG+0N04vhXwm7SLVAlf5GqmoSjOtNRMAxNCe8Gmb7j3QeiCw=="],
+    "statius": ["statius@0.15.0", "", { "peerDependencies": { "axe-core": "^4.0.0" }, "optionalPeers": ["axe-core"], "bin": { "statius": "src/cli.ts" } }, "sha512-6F6dOCFk/M6UAbRFl/lYWsECzX3afhFjvDQtKb9xljdpjYk5aMcmcsvQNocVCkQEQaSAJ1CpQ+j6tQCK7P08PA=="],
 
     "strip-json-comments": ["strip-json-comments@5.0.3", "", {}, "sha512-1tB5mhVo7U+ETBKNf92xT4hrQa3pm0MZ0PQvuDnWgAAGHDsfp4lPSpiS6psrSiet87wyGPh9ft6wmhOMQ0hDiw=="],
 
