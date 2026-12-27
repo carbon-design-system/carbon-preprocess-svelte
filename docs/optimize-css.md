@@ -23,7 +23,7 @@ It runs on production builds, after other plugins (`apply: "build"`, `enforce: "
 4. **Prune** selector by selector:
    - from a selector list, only the branches that can't match;
    - a selector goes if any Carbon class in it can't render, so NumberInput doesn't keep `.bx--modal .bx--number`;
-   - flatpickr and legacy `bx-` rules go unless a flatpickr-based component (DatePicker) is bundled, and so do the IBM Plex `@font-face` rules Carbon never uses;
+   - flatpickr rules go unless a flatpickr-based component (DatePicker) is bundled, and so do the IBM Plex `@font-face` rules Carbon never uses. Other libraries' `bx-` classes, such as Boxicons', stay;
    - `:is(…)` and `:not(…)` groups are parsed, not split on commas.
 5. Empty rules and `@keyframes` nothing names are dropped.
 6. **Custom properties** Carbon's stylesheet defines that nothing reads are removed: the `--cds-*` tokens and its own `--ccs-*` properties. One stays if the kept CSS reads it, a kept property's value reads it, or the bundle's modules or markup (or `content` files) name it. A name a script only sets or removes with `setProperty` or `removeProperty` doesn't count, since the inline value needs no declaration. So `Theme`, which sets its `tokens` that way, keeps none of its own. Carbon 0.114 defines about 400 tokens, and an app typically reads a few dozen. A `var()` without a fallback that reads a token no stylesheet declares and no script names resolves to nothing, so the plugins warn about it, and name the v11 token for a v10 one (`--cds-ui-01: a v10 name, now --cds-layer-01`).
