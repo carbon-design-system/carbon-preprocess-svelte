@@ -1,8 +1,6 @@
 /** A safelist entry: a class selector matched literally, or a RegExp. */
 export type SafelistEntry = string | RegExp;
 
-// Characters that continue a class token, so `.bx--grid`
-// ≠ `.bx--grid-narrow`.
 const CLASS_TOKEN_CHAR = /[A-Za-z0-9_-]/;
 
 // A complete token only, so `.bx--grid` matches `.bx--grid:hover` and
@@ -28,9 +26,6 @@ function matches(selector: string, entry: SafelistEntry): boolean {
   return entry.test(selector);
 }
 
-// Strings match a class token literally, and RegExps the whole selector,
-// so a string entry never keeps a longer class (`.bx--grid-narrow`
-// for `.bx--grid`).
 export function isSafelisted(
   selector: string,
   safelist: readonly SafelistEntry[],
