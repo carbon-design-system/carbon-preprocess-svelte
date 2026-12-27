@@ -418,28 +418,7 @@ function normalizeDom(html: string): string {
 }
 
 /**
- * Moves the page's clock in real time until `action` ends: statius's
- * stands still between `runFor` calls, so a wait on a timer would hang.
- */
-async function withClock(page: Page, action: Promise<unknown>) {
-  let done = false;
-  const ended = action.finally(() => {
-    done = true;
-  });
-  // Awaited below; without this, a failure while the clock runs is unhandled.
-  ended.catch(() => {});
-  let last = performance.now();
-  while (!done) {
-    await Bun.sleep(10);
-    const now = performance.now();
-    await page.clock.runFor(Math.round(now - last));
-    last = now;
-  }
-  await ended;
-}
-
-/**
- * Lets timers, pending updates and transitions settle. statius's clock
+ * Lets timers, pending updates and transitions settle. The fake clock
  * runs the page's timers and animation frames without waiting for them;
  * transitions run on the browser's own.
  */
@@ -529,7 +508,7 @@ async function runScenario(
     serverHtml = normalizeDom(await page.evaluate(serializeSorted, html));
   }
   await page.goto(url);
-  await withClock(page, page.waitForSelector(spec.ready));
+  await page.waitForSelector(spec.ready);
   if (spec.ssr) {
     await settle(page);
     removedWhileHydrating = await page.evaluate(
@@ -542,7 +521,7 @@ async function runScenario(
   for (const step of spec.steps) {
     let error: string | undefined;
     try {
-      await withClock(page, step.run(page));
+      await step.run(page);
     } catch (e) {
       error = (e as Error).message.split("\n")[0];
     }
