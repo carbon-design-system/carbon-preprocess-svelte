@@ -32,7 +32,6 @@ import { parseArgs } from "node:util";
 import { plugin } from "bun";
 import { filterCss } from "caligula";
 import { requiredClasses } from "caligula/selector";
-import { analyzeFiles, libraryAt } from "svelte-prune/internal/analysis";
 
 /** The analysis module, as the plugins load it, for the pruner. */
 const analyzer = await import("svelte-prune/internal/analysis");
@@ -82,7 +81,7 @@ const ROOT = path.resolve(import.meta.dir, "..");
 const OUT = path.join(ROOT, ".context/eval-prop-aware");
 const carbonRoot = resolveCarbonRoot(ROOT);
 const carbonSrc = path.join(carbonRoot, "src");
-const carbon = libraryAt(CARBON, carbonRoot).components;
+const carbon = analyzer.libraryAt(CARBON, carbonRoot).components;
 const css = readFileSync(path.join(carbonRoot, "css/white.css"), "utf8");
 
 const shard = parseShard(args.shard);
@@ -149,11 +148,9 @@ function customPropertyRules(source: string): Map<string, Set<string>> {
   filterCss(source, {
     rule({ parsed }) {
       current = parsed.map((selector) => selector.text);
-      return undefined;
     },
     atRule() {
       current = [];
-      return undefined;
     },
     decl({ prop }) {
       for (const selector of current) {
@@ -164,7 +161,6 @@ function customPropertyRules(source: string): Map<string, Set<string>> {
           result.set(selector, props);
         }
       }
-      return undefined;
     },
   });
   for (const selector of other) result.delete(selector);
@@ -212,14 +208,16 @@ async function evaluate(testCase: Case, n: number): Promise<Outcome> {
     };
   }
 
-  const result = await analyzeFiles({
-    library: CARBON,
-    failure: CSS_FAILURE,
-    projectRoot: ROOT,
-    files: [{ file, code }],
-    components: testCase.components,
-    options: {},
-  });
+  const analyze = (options: { exclude?: string[] }) =>
+    analyzer.analyzeFiles({
+      library: CARBON,
+      failure: CSS_FAILURE,
+      projectRoot: ROOT,
+      files: [{ file, code }],
+      components: testCase.components,
+      options,
+    });
+  const result = await analyze({});
   if ("warning" in result) {
     return {
       id: testCase.id,
@@ -230,14 +228,7 @@ async function evaluate(testCase: Case, n: number): Promise<Outcome> {
 
   // The baseline: every component excluded, rendered with any props, so
   // only what nothing renders goes. Per case, as it reads the app's code too.
-  const open = await analyzeFiles({
-    library: CARBON,
-    failure: CSS_FAILURE,
-    projectRoot: ROOT,
-    files: [{ file, code }],
-    components: testCase.components,
-    options: { exclude: [...carbon.keys()] },
-  });
+  const open = await analyze({ exclude: [...carbon.keys()] });
   if ("warning" in open) throw new Error(open.warning);
   const todayCss = optimizeCssWithReport({
     source: css,
