@@ -382,14 +382,13 @@ export const optimizeCss = (options?: OptimizeCssOptions): BundlerPlugin => {
       contentClasses = undefined;
       prepared = undefined;
       current = undefined;
+      analyzer ??= await import("svelte-prune/internal/analysis");
       if (sharesAnalysis(options)) {
-        analyzer ??= await import("svelte-prune/internal/analysis");
         // Rollup and Rolldown have no config, so their plugins stand in for it.
         const build = config ?? inputOptions?.plugins;
         shared = build && analyzer.siblingAnalysis(build, CARBON.name);
       }
       if (!shared && !collector) {
-        analyzer ??= await import("svelte-prune/internal/analysis");
         try {
           collector = analyzer.createUsageCollector(CARBON, root, CSS_FAILURE);
         } catch (error) {

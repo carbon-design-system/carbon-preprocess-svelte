@@ -88,11 +88,10 @@ export async function prepareCssPruning(input: {
       };
     }
   }
-  const classes = [...input.classes];
   return {
     optimizer: createCssOptimizer({
       ...input.options,
-      contentClasses: classes,
+      contentClasses: input.classes,
       analysis: usage,
       engine,
     }),
