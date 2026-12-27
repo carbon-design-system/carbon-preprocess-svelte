@@ -10,8 +10,6 @@ import ts from "@typescript/typescript6";
 const TS_EXT_RE = /\.tsx?$/;
 const DECL_EXT_RE = /\.(js|ts|d\.ts)$/;
 const EXPORT_RE = /^export\b/;
-const EXPORT_DEFAULT_RE = /^export\s+default\b/;
-const EXPORT_DEFAULT_PREFIX_RE = /^export\s+default\s+/;
 const EXPORT_PREFIX_RE = /^export\s+/;
 /**
  * Packages bundled into `dist/`: consumers don't install them, so their
@@ -152,7 +150,7 @@ function rollupDts(
   };
   visit(entryDts);
 
-  /** Decls keyed by file path, then local declared name (including `"default"`). */
+  /** Decls keyed by file path, then local declared name. */
   const declsByFileAndName = new Map<string, Map<string, Decl>>();
   /** Global name → decl for private helper type-ref chase (first wins; helpers are unique). */
   const declsByName = new Map<string, Decl>();
@@ -226,12 +224,7 @@ function rollupDts(
     if (!kept.has(decl)) continue;
     const aliases = publicExportAs.get(decl);
     if (!aliases) {
-      let text = decl.text;
-      if (EXPORT_DEFAULT_RE.test(text)) {
-        text = text.replace(EXPORT_DEFAULT_PREFIX_RE, "declare ");
-      } else if (EXPORT_RE.test(text)) {
-        text = text.replace(EXPORT_PREFIX_RE, "");
-      }
+      const text = decl.text.replace(EXPORT_PREFIX_RE, "");
       chunks.push(rewriteInlineImportTypes(text));
       continue;
     }
@@ -288,100 +281,36 @@ function bundledDts(
 }
 
 /**
- * Walk the entry's export surface and mark the concrete local declarations each
- * public name resolves to (handles `export { default as X }` without colliding
- * multiple module defaults into one `"default"` key).
+ * Marks the declaration behind each name the entry exports. The entry holds
+ * only `export { … } from "./x"`, so any other statement fails the build
+ * rather than going missing from the published types.
  */
 function collectPublicBindings(
   entryDts: string,
   emitted: Map<string, string>,
   declsByFileAndName: Map<string, Map<string, Decl>>,
   markPublic: (decl: Decl, exportAs: string) => void,
-  stack = new Set<string>(),
 ): void {
-  if (stack.has(entryDts)) return;
-  stack.add(entryDts);
-
-  const sf = parseDts(entryDts, emitted);
-
-  for (const stmt of sf.statements) {
-    if (ts.isExportDeclaration(stmt)) {
-      if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
-        for (const el of stmt.exportClause.elements) {
-          const publicName = el.name.text;
-          const localName = el.propertyName
-            ? el.propertyName.text
-            : el.name.text;
-          if (
-            stmt.moduleSpecifier &&
-            ts.isStringLiteral(stmt.moduleSpecifier)
-          ) {
-            const spec = stmt.moduleSpecifier.text;
-            if (!isRelative(spec)) continue;
-            const resolved = resolveDts(entryDts, spec, emitted);
-            const remote = resolveNameInFile(
-              resolved,
-              localName,
-              emitted,
-              declsByFileAndName,
-            );
-            if (remote) markPublic(remote, publicName);
-          } else {
-            const decl = resolveNameInFile(
-              entryDts,
-              localName,
-              emitted,
-              declsByFileAndName,
-            );
-            if (decl) markPublic(decl, publicName);
-          }
-        }
-      } else if (
-        !stmt.exportClause &&
-        stmt.moduleSpecifier &&
-        ts.isStringLiteral(stmt.moduleSpecifier)
-      ) {
-        const spec = stmt.moduleSpecifier.text;
-        if (isRelative(spec)) {
-          collectPublicBindings(
-            resolveDts(entryDts, spec, emitted),
-            emitted,
-            declsByFileAndName,
-            markPublic,
-            stack,
-          );
-        }
-      }
-      continue;
+  for (const stmt of parseDts(entryDts, emitted).statements) {
+    const spec = moduleSpecifierOf(stmt);
+    if (
+      !ts.isExportDeclaration(stmt) ||
+      !stmt.exportClause ||
+      !ts.isNamedExports(stmt.exportClause) ||
+      !spec ||
+      !isRelative(spec)
+    ) {
+      throw new Error(`unsupported in ${entryDts}: ${stmt.getText()}`);
     }
-
-    if (ts.isExportAssignment(stmt) && !stmt.isExportEquals) {
+    const file = resolveDts(entryDts, spec, emitted);
+    for (const { name, propertyName } of stmt.exportClause.elements) {
       const decl = resolveNameInFile(
-        entryDts,
-        "default",
+        file,
+        (propertyName ?? name).text,
         emitted,
         declsByFileAndName,
       );
-      if (decl) markPublic(decl, "default");
-      continue;
-    }
-
-    const mods = ts.canHaveModifiers(stmt) ? ts.getModifiers(stmt) : undefined;
-    if (!mods?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
-
-    if (mods.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)) {
-      const decl = resolveNameInFile(
-        entryDts,
-        "default",
-        emitted,
-        declsByFileAndName,
-      );
-      if (decl) markPublic(decl, "default");
-    }
-    for (const n of declaredNames(stmt)) {
-      if (n === "default") continue;
-      const decl = resolveNameInFile(entryDts, n, emitted, declsByFileAndName);
-      if (decl) markPublic(decl, n);
+      if (decl) markPublic(decl, name.text);
     }
   }
 }
@@ -475,39 +404,12 @@ function resolveNameInFile(
   return undefined;
 }
 
-/** Emit a declaration with the correct `export` / `export default` shape for `alias`. */
-function formatPublicDecl(decl: Decl, alias: string): string {
-  let text = decl.text;
-
-  if (alias === "default") {
-    if (EXPORT_DEFAULT_RE.test(text)) return text;
-    if (EXPORT_RE.test(text)) {
-      return text.replace(EXPORT_PREFIX_RE, "export default ");
-    }
-    return `export default ${text}`;
-  }
-
-  // Named export — strip a default keyword if the source was `export default class Foo`.
-  if (EXPORT_DEFAULT_RE.test(text)) {
-    text = text.replace(EXPORT_DEFAULT_PREFIX_RE, "export ");
-    // `export class Foo` already has the right local name when alias matches.
-    if (decl.names.includes(alias)) return text;
-    return `${text}\nexport { ${decl.names.find((n) => n !== "default") ?? alias} as ${alias} };`;
-  }
-
-  if (!EXPORT_RE.test(text)) {
-    text = `export ${text}`;
-  }
-
-  if (decl.names.includes(alias) || decl.names.includes("default")) {
-    return text;
-  }
-
-  const local = decl.names[0];
-  if (local && local !== alias) {
-    return `${text}\nexport { ${local} as ${alias} };`;
-  }
-  return text;
+/** Exports a declaration under `alias`. */
+function formatPublicDecl({ text, names }: Decl, alias: string): string {
+  const exported = EXPORT_RE.test(text) ? text : `export ${text}`;
+  return names.includes(alias)
+    ? exported
+    : `${exported}\nexport { ${names[0]} as ${alias} };`;
 }
 
 /** Collect type/value identifiers referenced in a declaration's type positions. */
@@ -642,11 +544,6 @@ function resolveDts(
 }
 
 function declaredNames(stmt: ts.Statement): string[] {
-  const mods = ts.canHaveModifiers(stmt) ? ts.getModifiers(stmt) : undefined;
-  const isDefault = !!mods?.some(
-    (m) => m.kind === ts.SyntaxKind.DefaultKeyword,
-  );
-
   if (
     ts.isFunctionDeclaration(stmt) ||
     ts.isClassDeclaration(stmt) ||
@@ -655,10 +552,7 @@ function declaredNames(stmt: ts.Statement): string[] {
     ts.isEnumDeclaration(stmt) ||
     ts.isModuleDeclaration(stmt)
   ) {
-    const names: string[] = [];
-    if (stmt.name) names.push(stmt.name.text);
-    if (isDefault) names.push("default");
-    return names;
+    return stmt.name ? [stmt.name.text] : [];
   }
   if (ts.isVariableStatement(stmt)) {
     const out: string[] = [];
@@ -667,6 +561,5 @@ function declaredNames(stmt: ts.Statement): string[] {
     }
     return out;
   }
-  if (ts.isExportAssignment(stmt) && !stmt.isExportEquals) return ["default"];
   return [];
 }
