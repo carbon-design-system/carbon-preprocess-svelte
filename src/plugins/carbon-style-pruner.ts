@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { filterCss } from "caligula";
+import type { StylePruner } from "svelte-prune/internal/analysis";
 import { CARBON } from "../carbon-library";
 import { resolveCarbonRoot } from "../indexer/resolve-carbon-root";
 import { ALWAYS_ON_CLASSES, CONTEXT_ANCESTORS } from "../constants";
@@ -45,28 +46,19 @@ export function collectCarbonStylesheets(
   }
 }
 
-type StylePruner = NonNullable<
-  ReturnType<CarbonStylePrunerInput["analyzer"]["libraryStylePruner"]>
->;
+// Apps set these on elements no component renders.
+const KEEP = [...ALWAYS_ON_CLASSES, ...CONTEXT_ANCESTORS].map((cls) =>
+  cls.slice(1),
+);
 
 function stylePruner(
   input: CarbonStylePrunerInput,
-  stylesheets: readonly string[],
+  stylesheets: readonly string[] = ALL_STYLESHEETS,
 ): StylePruner | undefined {
   return input.analyzer.libraryStylePruner({
-    spec:
-      stylesheets.length > 0
-        ? {
-            ...CARBON_STYLES,
-            styles: { ...CARBON_STYLES.styles, stylesheets },
-          }
-        : CARBON_STYLES,
+    ...input,
+    spec: { ...CARBON, styles: { stylesheets, keep: KEEP } },
     projectRoot: input.root,
-    isPruned: input.isPruned,
-    loadable: input.loadable,
-    files: input.files,
-    safelist: input.safelist,
-    recheck: input.recheck,
   });
 }
 
@@ -193,17 +185,6 @@ function carbonSheets(
   return sheets;
 }
 
-const CARBON_STYLES = {
-  ...CARBON,
-  styles: {
-    stylesheets: ALL_STYLESHEETS,
-    // Apps set these on elements no component renders.
-    keep: [...ALWAYS_ON_CLASSES, ...CONTEXT_ANCESTORS].map((cls) =>
-      cls.slice(1),
-    ),
-  },
-};
-
 const ITALIC_TYPE_CLASS = ".bx--type-italic";
 const LEGACY_CLASS = /(?:^|[^-\w])\.bx-(?!-)/;
 // Always validated, so which inputs pass through unchanged doesn't depend
@@ -259,11 +240,8 @@ export function createCarbonStylePruner(
   );
   const narrow =
     stylesheets.length > 0 ? stylePruner(input, stylesheets) : undefined;
-  let all: StylePruner | undefined | null = null;
-  const pruneAll = () => {
-    all ??= stylePruner(input, []) ?? undefined;
-    return all;
-  };
+  let all: StylePruner | undefined;
+  const pruneAll = () => (all ??= stylePruner(input));
   const first = narrow ?? pruneAll();
   if (!first) return undefined;
   // The narrow pruner only knows what the stylesheets it read define, so
