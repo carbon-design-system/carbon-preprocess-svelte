@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { type LibraryImport, libraryImports } from "svelte-prune/internal";
 import type {
@@ -13,7 +12,6 @@ import {
   isCarbonSvelteImport,
   isCssFile,
   isScannableModule,
-  stripQuery,
   toCssString,
 } from "../utils";
 import type { BundlerPlugin } from "./bundler-plugin";
@@ -33,7 +31,7 @@ import {
   bundledStylesheets,
   carbonStylesheetClasses,
 } from "./carbon-style-pruner";
-import { collectTokenNames, collectTokenReads } from "./token-names";
+import { collectModuleTokens } from "./token-names";
 import { writePrunedCss } from "./rename-pruned-css";
 import { collectCarbonTokens, scanContent } from "./scan-content";
 import { hasOptimizableCss } from "./carbon-rules";
@@ -52,15 +50,6 @@ function hasCarbonCss(bundle: Rollup.OutputBundle): boolean {
 // plugin's runs first, so it sees the marker.
 const VITE_HASH_MARKER = /\/\*\$vite\$:\d+\*\//;
 
-// HTML and SVG can name tokens, but the module graph holds their code as
-// JS, so they're read from disk.
-const RE_MARKUP_FILE = /\.(?:html?|svg)$/;
-const RE_CARBON_STYLESHEET = /[\\/]carbon-components-svelte[\\/]/;
-
-function isCarbonStylesheet(id: string): boolean {
-  return RE_CARBON_STYLESHEET.test(id);
-}
-
 /** What `generateBundle` prunes with, decided before chunks are hashed. */
 type Prepared = {
   optimizer: CssOptimizer;
@@ -78,25 +67,13 @@ type Prepared = {
 // Read from the graph's code because chunks are hashed before
 // `generateBundle`, and the fingerprint needs them; and from the HTML and
 // SVG files the graph reads, since `generateBundle` can run before Vite
-// emits them. `written` holds the names code only sets or removes.
-function graphTokenNames(
+// emits them.
+function* graphModules(
   context: Pick<Rollup.PluginContext, "getModuleIds" | "getModuleInfo">,
-): { code: string[]; markup: string[]; written: string[] } {
-  const code = new Set<string>();
-  const markup = new Set<string>();
-  const written = new Set<string>();
+) {
   for (const id of context.getModuleIds()) {
-    const source = context.getModuleInfo(id)?.code;
-    // A stylesheet names the tokens it defines too: only its reads count,
-    // and not Carbon's own, whose pruned rules' reads don't.
-    if (source && isCssFile(stripQuery(id))) {
-      if (!isCarbonStylesheet(id)) collectTokenReads(source, code);
-    } else if (source) collectTokenNames(source, code, written);
-    if (RE_MARKUP_FILE.test(id) && existsSync(id)) {
-      collectTokenNames(readFileSync(id, "utf8"), markup, written);
-    }
+    yield { id, code: context.getModuleInfo(id)?.code };
   }
-  return { code: [...code], markup: [...markup], written: [...written] };
 }
 
 function serializeOption(_: string, value: unknown): unknown {
@@ -242,10 +219,10 @@ export const optimizeCss = (options?: OptimizeCssOptions): BundlerPlugin => {
       contentTokens = scan.tokens;
     }
 
-    const graphTokens =
-      typeof this.getModuleInfo === "function"
-        ? graphTokenNames(this)
-        : { code: [], markup: [], written: [] };
+    const tokens = collectModuleTokens(
+      typeof this.getModuleInfo === "function" ? graphModules(this) : [],
+    );
+    const namedTokens = [...contentTokens, ...tokens.names, ...tokens.styles];
     const classes = [...contentClasses, ...moduleTokens];
     const stylesheets = graph ? bundledStylesheets(graph) : [];
     const usageCollector = collector;
@@ -253,11 +230,7 @@ export const optimizeCss = (options?: OptimizeCssOptions): BundlerPlugin => {
       options,
       root,
       classes,
-      namedTokens: [
-        ...contentTokens,
-        ...graphTokens.code,
-        ...graphTokens.markup,
-      ],
+      namedTokens,
       analyzer,
       stylesheets,
       shared,
@@ -280,17 +253,12 @@ export const optimizeCss = (options?: OptimizeCssOptions): BundlerPlugin => {
       },
     });
 
-    const namedTokens = [
-      ...contentTokens,
-      ...graphTokens.code,
-      ...graphTokens.markup,
-    ];
     return {
       optimizer,
       usage,
       moduleTokens,
       // What a script sets is declared at run time, for the warning.
-      tokenNames: [...namedTokens, ...graphTokens.written],
+      tokenNames: [...contentTokens, ...tokens.names, ...tokens.written],
       fingerprint: fingerprint({
         options,
         root,

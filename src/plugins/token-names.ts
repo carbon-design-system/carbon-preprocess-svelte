@@ -1,5 +1,8 @@
 // Carbon token (`--cds-*`) names in sources, for svelte-prune's pruner.
 
+import { existsSync, readFileSync } from "node:fs";
+import { isCssFile, isSvelteFile, stripQuery } from "../utils";
+
 const TOKEN_PREFIX = "--cds-";
 
 // Matches a bare `--cds-` too, since code that builds names
@@ -50,4 +53,47 @@ export function collectTokenNames(
     return write.slice(0, -name.length);
   });
   for (const name of reads.match(TOKEN_LITERAL) ?? []) into.add(name);
+}
+
+// HTML and SVG can name tokens, but the module graph holds their code as
+// JS, so they're read from disk.
+const RE_MARKUP_FILE = /\.(?:html?|svg)$/;
+const RE_CARBON_STYLESHEET = /[\\/]carbon-components-svelte[\\/]/;
+const STYLE_BLOCK = /<style\b[^>]*>[\s\S]*?<\/style>/gi;
+
+export type ModuleTokens = {
+  /** Named by scripts and markup, which may set them at run time. */
+  names: Set<string>;
+  /** Named by the app's own CSS, which can't. */
+  styles: Set<string>;
+  /** Only set or removed by scripts and markup. */
+  written: Set<string>;
+};
+
+export function collectModuleTokens(
+  modules: Iterable<{ id: string; code?: string | null | undefined }>,
+): ModuleTokens {
+  const names = new Set<string>();
+  const styles = new Set<string>();
+  const written = new Set<string>();
+  for (const { id, code } of modules) {
+    // A stylesheet names the tokens it defines too: only its reads count,
+    // and not Carbon's own, whose pruned rules' reads don't.
+    if (code && isCssFile(stripQuery(id))) {
+      if (!RE_CARBON_STYLESHEET.test(id)) collectTokenReads(code, styles);
+    } else if (code) {
+      let source = code;
+      if (isSvelteFile(id)) {
+        for (const [style] of code.matchAll(STYLE_BLOCK)) {
+          collectTokenNames(style, styles);
+        }
+        source = code.replace(STYLE_BLOCK, "");
+      }
+      collectTokenNames(source, names, written);
+    }
+    if (RE_MARKUP_FILE.test(id) && existsSync(id)) {
+      collectTokenNames(readFileSync(id, "utf8"), names, written);
+    }
+  }
+  return { names, styles, written };
 }
