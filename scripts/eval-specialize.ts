@@ -427,14 +427,9 @@ for (const [n, testCase] of cases.entries()) {
 
 // ---------- summary ----------
 
-const runtime = await clientSize(
-  (() => {
-    const file = path.join(OUT, "empty.svelte");
-    writeFileSync(file, "<script>export let x = 1;</script>\n<p>{x}</p>\n");
-    return file;
-  })(),
-  new Map(),
-);
+const empty = path.join(OUT, "empty.svelte");
+writeFileSync(empty, "<script>export let x = 1;</script>\n<p>{x}</p>\n");
+const runtime = await clientSize(empty, new Map());
 
 const count = (status: Outcome["status"]) =>
   outcomes.filter((o) => o.status === status).length;
