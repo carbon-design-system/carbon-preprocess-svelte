@@ -57,10 +57,10 @@ for (const app of goldenApps(ROOT, args.only)) {
     continue;
   }
   const lines = result.report();
-  const summary = lines.filter((line) => line.startsWith("  Rewrote"));
   console.log(`\n${app.id}`);
-  for (const line of summary) console.log(line);
-  if (args.full) for (const line of lines) console.log(line);
+  for (const line of lines) {
+    if (args.full || line.startsWith("  Rewrote")) console.log(line);
+  }
 
   let component = "";
   for (const line of lines) {
