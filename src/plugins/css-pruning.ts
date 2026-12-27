@@ -1,7 +1,11 @@
 import type {
   SharedAnalysis,
+  UsageCollector,
   UsageResult,
 } from "svelte-prune/internal/analysis";
+import { CARBON, CSS_FAILURE } from "../carbon-library";
+import { LOG_PREFIX } from "../constants";
+import { errorMessage } from "../utils";
 import {
   type CssOptimizer,
   type CssOptimizerOptions,
@@ -30,6 +34,23 @@ export type CssPruning = {
   /** What svelte-prune's pruner reads custom properties in. */
   files: ReadonlyArray<{ code: string }> | undefined;
 };
+
+// Reads call sites when `optimizeComponents` isn't in the build;
+// `undefined`, after a warning, when the installed Carbon can't be read.
+export function createCollector(
+  analyzer: Analyzer,
+  root: string,
+  warn: (message: string) => void,
+): UsageCollector | undefined {
+  try {
+    return analyzer.createUsageCollector(CARBON, root, CSS_FAILURE);
+  } catch (error) {
+    warn(
+      `${LOG_PREFIX} Carbon CSS is left unpruned in this build (${errorMessage(error)}).`,
+    );
+    return undefined;
+  }
+}
 
 // Shared by the plugins and `createCarbonOptimizer`, since they differ
 // only in how they collect its inputs. It prunes from
