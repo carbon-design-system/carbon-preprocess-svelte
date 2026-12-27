@@ -13,6 +13,7 @@ import {
   isCarbonSvelteImport,
   isCssFile,
   isScannableModule,
+  isSvelteFile,
   stripQuery,
 } from "../utils";
 import { bundledStylesheets } from "./carbon-style-pruner";
@@ -128,6 +129,7 @@ export type CarbonOptimizer = {
 // JS, so they're read from disk.
 const RE_MARKUP_FILE = /\.(?:html?|svg)$/;
 const RE_CARBON_STYLESHEET = /[\\/]carbon-components-svelte[\\/]/;
+const STYLE_BLOCK = /<style\b[^>]*>[\s\S]*?<\/style>/gi;
 // Relative, absolute, virtual and `svelte` specifiers can't be an alias of
 // Carbon, as svelte-prune reads them, so their edges carry no specifier.
 const NOT_AN_ALIAS = /^(?:\.|\/|\0|svelte(?:\/|$))/;
@@ -252,6 +254,9 @@ export function createCarbonOptimizer(
     // the same tokens.
     const codeTokens = new Set<string>();
     const markupTokens = new Set<string>();
+    // What the app's own CSS names. It stays, but no script sets it, so the
+    // warning still covers it.
+    const styleTokens = new Set<string>();
     // What scripts and markup only set or remove: declared at run time, so
     // the warning counts them, but pruning doesn't need them.
     const writtenTokens = new Set<string>();
@@ -262,8 +267,17 @@ export function createCarbonOptimizer(
         // count, and not Carbon's own, whose pruned rules' reads don't.
         if (isCssFile(stripQuery(id))) {
           if (!RE_CARBON_STYLESHEET.test(id))
-            collectTokenReads(code, codeTokens);
-        } else collectTokenNames(code, codeTokens, writtenTokens);
+            collectTokenReads(code, styleTokens);
+        } else {
+          let source = code;
+          if (isSvelteFile(id)) {
+            for (const [style] of code.matchAll(STYLE_BLOCK)) {
+              collectTokenNames(style, styleTokens);
+            }
+            source = code.replace(STYLE_BLOCK, "");
+          }
+          collectTokenNames(source, codeTokens, writtenTokens);
+        }
         if (isScannableModule(id) && !isCarbonSvelteImport(id)) {
           sources.push({ id, code });
           if (cssOptions.scanModules !== false) {
@@ -308,6 +322,7 @@ export function createCarbonOptimizer(
         ...scan.tokens,
         ...codeTokens,
         ...markupTokens,
+        ...styleTokens,
         ...outputTokens,
         ...outputReads,
       ],

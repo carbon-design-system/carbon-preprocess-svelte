@@ -295,6 +295,33 @@ describe("optimizeCarbonBun", () => {
 });
 
 describe("createCarbonOptimizer", () => {
+  test.each([
+    ["a stylesheet", "/app/app.css", ".app{color:var(--cds-ui-01)}"],
+    [
+      "a component's <style>",
+      "/app/App.svelte",
+      "<p>Hi</p>\n<style>\n  p { color: var(--cds-ui-01); }\n</style>",
+    ],
+  ])("warns about an undeclared token that %s reads", async (_, id, code) => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      const optimizer = createCarbonOptimizer({ optimizeComponents: false });
+      await optimizer.prepare();
+      const button = "/n/carbon-components-svelte/src/Button/Button.svelte";
+      await optimizer.finish({
+        modules: [{ id: button }, { id, code }],
+        css: {
+          "app.css":
+            ":root{--cds-layer-01:#fff}.app{background:var(--cds-layer-01);color:var(--cds-ui-01)}.bx--btn{color:red}",
+        },
+      });
+      expect(warn.mock.calls.flat().join("\n")).toContain("--cds-ui-01");
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
   test("fails when a module without a file imports Carbon", async () => {
     const root = path.join(ROOT, "golden", "docs-site");
     const optimizer = createCarbonOptimizer({
