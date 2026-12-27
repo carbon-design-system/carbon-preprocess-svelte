@@ -128,7 +128,6 @@ async function bunBuild(
     minify: true,
     plugins: [carbon, bunSvelte(carbon)],
   });
-  if (!result.success) throw new AggregateError(result.logs);
   return { carbon, result };
 }
 

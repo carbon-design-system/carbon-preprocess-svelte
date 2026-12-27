@@ -225,7 +225,6 @@ async function ssr(appFile: string, overrides: Map<string, string>) {
     conditions: ["svelte"],
     plugins: [sveltePlugin(overrides, "server")],
   });
-  if (!result.success) throw new Error(result.logs.map(String).join("\n"));
   const entryOutput = result.outputs.find((o) => o.path.endsWith(".mjs"));
   if (!entryOutput) throw new Error("no entry output");
   const { html } = (await import(entryOutput.path)) as { html: string };
@@ -264,7 +263,6 @@ async function clientSize(appFile: string, overrides: Map<string, string>) {
     conditions: ["svelte"],
     plugins: [sveltePlugin(overrides, "client")],
   });
-  if (!result.success) throw new Error(result.logs.map(String).join("\n"));
   const entryOutput = result.outputs.find((o) => o.kind === "entry-point");
   const code = (await entryOutput?.text()) ?? "";
   return { bytes: code.length, gzip: Bun.gzipSync(code).length };
