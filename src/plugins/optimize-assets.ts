@@ -2,9 +2,9 @@ import type { CssOptimizer } from "./create-optimized-css";
 import { setFontDisplay } from "./font-display";
 import { byteLength } from "../utils";
 import type { OptimizeCssOptions } from "./options";
-import { type AssetDiff, logSummary } from "./print-diff";
+import { logSummary } from "./print-diff";
 import { undeclaredTokens } from "./messages";
-import { type AssetReport, printReport, toAssetReport } from "./print-report";
+import { type AssetReport, printReport } from "./print-report";
 import { findUndeclaredTokens } from "./undeclared-tokens";
 
 export type CssAsset = {
@@ -45,12 +45,7 @@ export function optimizeAssets({
   /** Lines appended to the report, read after every asset has run. */
   reportExtra?: () => string[];
   /** Hears each asset's sizes in bytes, and the rules removed from it. */
-  onAsset?: (asset: {
-    id: string;
-    before: number;
-    after: number;
-    removed: number;
-  }) => void;
+  onAsset?: (asset: AssetReport) => void;
   /**
    * Carbon components `optimizeComponents` rewrote, for the
    * summary's header.
@@ -66,12 +61,11 @@ export function optimizeAssets({
   warn?: (message: string) => void;
 }): boolean {
   const silent = options.silent === true;
-  const reports: AssetReport[] = [];
 
   const list = [...assets];
   const results = list.map(({ source }) => optimizer.run(source));
 
-  const pruned: AssetDiff[] = [];
+  const sizes: AssetReport[] = [];
   for (const [i, asset] of list.entries()) {
     const { id, source } = asset;
     const { removed } = results[i];
@@ -81,18 +75,16 @@ export function optimizeAssets({
       asset.write(css);
     }
 
-    onAsset?.({
+    const size = {
       id,
       before: byteLength(source),
       after: byteLength(css),
       removed,
-    });
-
-    if (removed > 0)
-      pruned.push({ id, originalCss: source, optimizedCss: css });
-
-    if (options.report) reports.push(toAssetReport(id, source, css, removed));
+    };
+    sizes.push(size);
+    onAsset?.(size);
   }
+  const pruned = sizes.filter(({ removed }) => removed > 0);
 
   if (!silent && tokenNames) {
     const undeclared = findUndeclaredTokens(
@@ -120,7 +112,7 @@ export function optimizeAssets({
       moduleTokens,
       contentTokens,
       safelistEntries: options.safelist?.length ?? 0,
-      assets: reports,
+      assets: sizes,
       dryRun: options.dryRun,
       extra: reportExtra?.(),
     });

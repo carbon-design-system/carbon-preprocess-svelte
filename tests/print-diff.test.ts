@@ -11,8 +11,8 @@ const TOTAL_ROW = /^ {2}7 stylesheets\s+70\.0 kB/;
 /** A stylesheet `before` bytes long, pruned to `after`. */
 const asset = (id: string, before: number, after: number) => ({
   id,
-  originalCss: "x".repeat(before),
-  optimizedCss: "x".repeat(after),
+  before,
+  after,
 });
 
 describe("formatSummary", () => {

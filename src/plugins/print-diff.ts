@@ -1,15 +1,11 @@
 import { BYTES_PER_KB, LOG_PREFIX } from "../constants";
-import { byteLength } from "../utils";
 
-export type AssetDiff = {
-  id: string;
-  originalCss: Uint8Array | string;
-  optimizedCss: string;
-};
+/** A stylesheet's size in bytes before and after pruning. */
+export type AssetSize = { id: string; before: number; after: number };
 
 export type BuildSummary = {
   /** The stylesheets pruning made smaller. */
-  assets: readonly AssetDiff[];
+  assets: readonly AssetSize[];
   /** Stylesheets with nothing to prune. */
   unchanged?: number;
   /** Carbon components `optimizeComponents` rewrote, when it reports here. */
@@ -97,13 +93,7 @@ export function formatSummary(summary: BuildSummary): string | null {
   const prefix = paint(LOG_PREFIX, "bold");
   const components = `rewrote ${rewritten} Carbon component${rewritten === 1 ? "" : "s"}`;
 
-  const sized = summary.assets
-    .map(({ id, originalCss, optimizedCss }) => ({
-      id,
-      before: byteLength(originalCss),
-      after: byteLength(optimizedCss),
-    }))
-    .filter(({ before, after }) => after < before);
+  const sized = summary.assets.filter(({ before, after }) => after < before);
 
   if (sized.length === 0) {
     if (rewritten > 0) return `${prefix} ${components}`;
