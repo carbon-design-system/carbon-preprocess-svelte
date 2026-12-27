@@ -196,10 +196,7 @@ async function main() {
     );
   }
 
-  const contentGlobs =
-    values.content && values.content.length > 0
-      ? values.content
-      : DEFAULT_CONTENT_GLOBS;
+  const contentGlobs = values.content ?? DEFAULT_CONTENT_GLOBS;
 
   const components = new Set<string>();
   const contentClasses = new Set<string>();
