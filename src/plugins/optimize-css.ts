@@ -31,8 +31,10 @@ import {
   sharesAnalysis,
   usageOptions,
 } from "./options";
-import { bundledStylesheets } from "./carbon-style-pruner";
-import { carbonStylesheetClasses } from "./stylesheet-classes";
+import {
+  bundledStylesheets,
+  carbonStylesheetClasses,
+} from "./carbon-style-pruner";
 import { collectTokenNames, collectTokenReads } from "./token-names";
 import { writePrunedCss } from "./rename-pruned-css";
 import { collectCarbonTokens, scanContent } from "./scan-content";
