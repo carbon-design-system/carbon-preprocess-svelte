@@ -11,6 +11,7 @@ maxWarnings = 0
   "error",
   { assertionStyle = "never" },
 ]
+"@typescript-eslint/no-non-null-assertion" = "error"
 "@typescript-eslint/return-await" = "error"
 "@typescript-eslint/switch-exhaustiveness-check" = "error"
 "@typescript-eslint/ban-ts-comment" = ["error", { "ts-expect-error" = false }]
