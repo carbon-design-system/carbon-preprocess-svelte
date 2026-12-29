@@ -120,10 +120,10 @@ type WebpackCompiler = {
  * `processAssets` then splices unused rules out of the CSS assets.
  */
 export class OptimizeCssPlugin {
-  private options: OptimizeCssOptions;
+  private readonly options: OptimizeCssOptions;
 
   /** What `OptimizeComponentsPlugin` rewrote, set as it prepares each build. */
-  private header: RewriteHeader;
+  private readonly header: RewriteHeader;
 
   public constructor(options?: OptimizeCssOptions) {
     checkRemovedOptions(options);

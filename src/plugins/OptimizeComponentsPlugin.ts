@@ -28,8 +28,8 @@ const LOADER = (() => {
  * module outside `content` imports a Carbon component.
  */
 export class OptimizeComponentsPlugin {
-  private plugin: SveltePrunePlugin;
-  private reporter: ReturnType<typeof rewriteReporter>;
+  private readonly plugin: SveltePrunePlugin;
+  private readonly reporter: ReturnType<typeof rewriteReporter>;
 
   public constructor(options?: OptimizeComponentsOptions) {
     this.reporter = rewriteReporter(options?.silent === true);
