@@ -48,7 +48,7 @@ async function build(
   });
   const stats = await new Promise<webpack.Stats>((resolve, reject) =>
     compiler.run((error, result) =>
-      error || !result ? reject(error) : resolve(result),
+      result ? resolve(result) : reject(error ?? new Error("no stats")),
     ),
   );
   await new Promise((resolve) => compiler.close(resolve));
