@@ -251,7 +251,7 @@ Squash a PR of one commit. Rebase one of several independent commits, so each ke
 
 ### Release
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) publishes to NPM with [provenance](https://docs.npmjs.com/generating-provenance-statements) when a tag starting with `v` is pushed. It installs, runs `bun run build`, then `npm publish --provenance --access public` from `dist/`. It runs no tests.
+[`.github/workflows/release.yml`](.github/workflows/release.yml) publishes to NPM with [provenance](https://docs.npmjs.com/generating-provenance-statements) when a tag starting with `v` is pushed. It checks that the tag is `v` plus the `version` in `package.json`, installs, runs `bun run build`, then `npm publish --provenance --access public` from `dist/`. It runs no tests.
 
 To cut a release:
 
