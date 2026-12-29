@@ -84,7 +84,7 @@ It exits `0` when done, and `2` when called wrong, given nothing to prune, or un
 
 ## Docs
 
-- [`optimizeImports`](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/optimize-imports.md): set-ups for SvelteKit, Vite, Rollup, Webpack and Rspack
+- [`optimizeImports`](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/optimize-imports.md): set-ups for SvelteKit, Astro, Vite, Rollup, Webpack and Rspack
 - [`optimizeCss`](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/optimize-css.md): set-ups, how it prunes by props, its options, and `OptimizeCssPlugin`
 - [`optimizeComponents`](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/optimize-components.md): what it rewrites, client-only apps, and `OptimizeComponentsPlugin`
 - [Bun](https://github.com/carbon-design-system/carbon-preprocess-svelte/blob/main/docs/bun.md): `optimizeCarbonBun`

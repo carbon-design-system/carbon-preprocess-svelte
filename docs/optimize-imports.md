@@ -19,7 +19,7 @@ Rewrites barrel imports from [carbon-components-svelte](https://github.com/carbo
 > [!NOTE]
 > Vite's [`prebundleSvelteLibraries`](https://github.com/sveltejs/vite-plugin-svelte/blob/ba4ac32cf5c3e9c048d1ac430c1091ca08eaa130/docs/config.md#prebundlesveltelibraries), now on by default, covers the same cold-start problem. This preprocessor still helps non-Vite bundlers (Rollup, Webpack) and can shave Vite's cold start further.
 
-**Set-ups:** [SvelteKit](#sveltekit) · [Vite](#vite) · [Rollup](#rollup) · [Webpack](#webpack) · [Rspack](#rspack)
+**Set-ups:** [SvelteKit](#sveltekit) · [Astro](#astro) · [Vite](#vite) · [Rollup](#rollup) · [Webpack](#webpack) · [Rspack](#rspack)
 
 ## SvelteKit
 
@@ -44,6 +44,21 @@ export default {
 ```
 
 SvelteKit 2: pass the same `preprocess` in `svelte.config.js`, and the adapter under `kit`.
+
+## Astro
+
+Full set-up: [examples/astro](../examples/astro). Astro's Svelte integration reads `svelte.config.js`:
+
+```js
+// svelte.config.js
+import { vitePreprocess } from "@astrojs/svelte";
+import { optimizeImports } from "carbon-preprocess-svelte";
+
+export default {
+  // In sequence: transpile TypeScript first.
+  preprocess: [vitePreprocess(), optimizeImports()],
+};
+```
 
 ## Vite
 
