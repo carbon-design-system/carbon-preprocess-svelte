@@ -40,9 +40,7 @@ try {
     `import assert from "node:assert/strict";
 import * as cps from "carbon-preprocess-svelte";
 
-for (const name of ["optimizeImports", "optimizeCss", "optimizeComponents", "optimizeCarbonCss", "createCarbonCssPruner", "OptimizeCssPlugin", "OptimizeComponentsPlugin", "createCarbonOptimizer", "optimizeCarbonBun"]) {
-  assert.ok(cps[name], name);
-}
+assert.deepEqual(Object.keys(cps).sort(), ["OptimizeComponentsPlugin", "OptimizeCssPlugin", "createCarbonCssPruner", "createCarbonOptimizer", "optimizeCarbonBun", "optimizeCarbonCss", "optimizeComponents", "optimizeCss", "optimizeImports"]);
 assert.equal(typeof cps.optimizeImports().script, "function");
 assert.equal(cps.optimizeCss().name, "vite:carbon:optimize-css");
 assert.equal(cps.optimizeComponents().apply, "build");
