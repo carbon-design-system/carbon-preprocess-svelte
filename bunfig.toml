@@ -46,6 +46,8 @@ maxWarnings = 0
   { selector = ":function Literal[regex]:not([regex.flags=/[gy]/])", message = "Hoist the regular expression to the top level so it compiles once." },
   { selector = "TSEnumDeclaration", message = "Use a union of literals or a const object instead of an enum." },
 ]
+"no-unmodified-loop-condition" = "error"
+"no-unreachable-loop" = "error"
 "no-useless-constructor" = "error"
 "no-useless-rename" = "error"
 "oxc/no-accumulating-spread" = "error"
