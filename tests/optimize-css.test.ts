@@ -17,7 +17,10 @@ type OutputAsset = Rollup.OutputAsset;
 type OutputBundle = Rollup.OutputBundle;
 
 /** Carbon's Button, and an app module that renders it, as a build transforms them. */
-const carbonComponent = join(resolveCarbonRoot(), "src/Button/Button.svelte");
+const carbonComponent = join(
+  resolveCarbonRoot(process.cwd()),
+  "src/Button/Button.svelte",
+);
 const appDir = mkdtempSync(join(tmpdir(), "optimize-css-app-"));
 const buttonApp = join(appDir, "ButtonApp.svelte");
 const BUTTON_APP = `<script>

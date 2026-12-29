@@ -17,10 +17,6 @@ describe("resolveCarbonRoot", () => {
     project.dispose();
   });
 
-  test("defaults to the working directory (this repo's devDependency)", () => {
-    expect(resolveCarbonRoot()).toBe(devDependencyRoot);
-  });
-
   test("prefers the project's own install over this package's location", () => {
     const link = project.linkCarbon();
     expect(resolveCarbonRoot(project.root)).toBe(link);

@@ -34,8 +34,8 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("scanContent().classes", () => {
   test("returns an empty array when no content is provided", () => {
-    expect(scanContent().classes).toEqual([]);
-    expect(scanContent([]).classes).toEqual([]);
+    expect(scanContent(undefined, dir).classes).toEqual([]);
+    expect(scanContent([], dir).classes).toEqual([]);
   });
 
   test("extracts literal bx-- tokens from matched files", () => {
@@ -45,7 +45,7 @@ describe("scanContent().classes", () => {
     );
     writeFileSync(join(dir, "ignore.txt"), "no carbon here");
 
-    const classes = scanContent([join(dir, "*.svelte")]).classes.sort();
+    const classes = scanContent(["*.svelte"], dir).classes.sort();
     expect(classes).toEqual([".bx--btn--", ".bx--grid"]);
   });
 
@@ -57,7 +57,6 @@ describe("scanContent().classes", () => {
     );
 
     expect(scanContent(["src/*.svelte"], dir).classes).toEqual([".bx--grid"]);
-    expect(scanContent(["src/*.svelte"]).classes).toEqual([]);
   });
 });
 
@@ -66,7 +65,7 @@ describe("scanContent", () => {
     writeFileSync(join(dir, "App.svelte"), '<div class="bx--grid"></div>');
     writeFileSync(join(dir, "Other.svelte"), '<div class="bx--row"></div>');
 
-    const scan = scanContent([join(dir, "*.svelte")]);
+    const scan = scanContent(["*.svelte"], dir);
     expect(scan.matchedFiles).toBe(2);
     expect(scan.classes.sort()).toEqual([".bx--grid", ".bx--row"]);
     expect(scan.error).toBeUndefined();
@@ -74,11 +73,11 @@ describe("scanContent", () => {
 
   test("collects literal Carbon token names", () => {
     writeFileSync(join(dir, "theme.css"), ".x{color:var(--cds-layer)}");
-    expect(scanContent([join(dir, "*.css")]).tokens).toEqual(["--cds-layer"]);
+    expect(scanContent(["*.css"], dir).tokens).toEqual(["--cds-layer"]);
   });
 
   test("reports matchedFiles: 0 on a miss", () => {
-    const scan = scanContent([join(dir, "*.svelte")]);
+    const scan = scanContent(["*.svelte"], dir);
     expect(scan.matchedFiles).toBe(0);
     expect(scan.classes).toEqual([]);
     expect(scan.error).toBeUndefined();
@@ -91,7 +90,7 @@ describe("scanContent", () => {
     // type-violating element instead.
     const invalidContent = [null] as unknown as string[];
 
-    const scan = scanContent(invalidContent);
+    const scan = scanContent(invalidContent, dir);
     expect(scan.classes).toEqual([]);
     expect(scan.matchedFiles).toBe(0);
     expect(scan.error).toBeDefined();
