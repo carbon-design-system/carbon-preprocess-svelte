@@ -5,6 +5,7 @@
     "module": "preserve",
     "strict": true,
     "erasableSyntaxOnly": true,
+    "isolatedModules": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
