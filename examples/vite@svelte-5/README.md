@@ -2,24 +2,24 @@
 
 Used for end-to-end testing and development. Svelte 5 with `optimizeCss`.
 
-Each entry is a small app that mirrors an optimize-css fixture scenario. Pick one with `ENTRY` or the matching script.
+Each entry is a small app built around a few Carbon components. Pick one with `ENTRY` or the matching script.
 
 ## Entries
 
-| Entry | Fixture | Components |
-| --- | --- | --- |
-| datatable-toolbar | datatable-toolbar.strict | TableContainer, Toolbar, ToolbarSearch, DataTable |
-| datatable-overflowmenu | datatable-overflowmenu.strict | DataTable, OverflowMenu, Link |
-| datepicker | datepicker.strict | DatePicker, DatePickerInput |
-| timepicker-bundle | timepicker-bundle.strict | TimePicker, TimePickerSelect |
-| modal | modal.strict | Modal |
-| composed-modal-bundle | composed-modal-bundle.strict | ComposedModal, ModalHeader, ModalBody, ModalFooter |
-| uishell | uishell.strict | Header, SideNav, SideNavItems, Content |
-| tabs-bundle | tabs-bundle.strict | Tabs, Tab, TabContent |
-| select-pagination | select-pagination.strict | Select (inline), Pagination |
-| dropdown | dropdown.strict | Dropdown |
-| textinput | textinput.strict | TextInput |
-| multiselect | multiselect.strict | MultiSelect |
+| Entry | Components |
+| --- | --- |
+| datatable-toolbar | TableContainer, Toolbar, ToolbarSearch, DataTable |
+| datatable-overflowmenu | DataTable, OverflowMenu, Link |
+| datepicker | DatePicker, DatePickerInput |
+| timepicker-bundle | TimePicker, TimePickerSelect |
+| modal | Modal |
+| composed-modal-bundle | ComposedModal, ModalHeader, ModalBody, ModalFooter |
+| uishell | Header, SideNav, SideNavItems, Content |
+| tabs-bundle | Tabs, Tab, TabContent |
+| select-pagination | Select (inline), Pagination |
+| dropdown | Dropdown |
+| textinput | TextInput |
+| multiselect | MultiSelect |
 
 ## Quick start
 
