@@ -45,6 +45,30 @@ carbon-preprocess-svelte report
     dist/assets/index-CU4gbKFa.css   1,204 rules removed   606.26 kB -> 53.22 kB
 ```
 
+With `--json`, sizes in bytes:
+
+```json
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "dryRun": false,
+  "summary": { "files": 1, "pruned": 1, "before": 783954, "after": 31017 },
+  "files": [
+    { "file": "dist/index.css", "before": 783954, "after": 31017, "removed": 6387 }
+  ]
+}
+```
+
+An error is one object too, with exit status `2`:
+
+```json
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "error": { "kind": "input", "message": "no CSS files matched [\"nope/*.css\"]" }
+}
+```
+
 ## Options
 
 ```
