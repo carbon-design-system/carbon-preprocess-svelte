@@ -11,10 +11,10 @@
 ```sh
 bun run bench          # every suite
 
-ostia bench bench/optimize-css.bench.ts
-ostia bench bench/optimize-imports.bench.ts
+bunx ostia bench bench/optimize-css.bench.ts
+bunx ostia bench bench/optimize-imports.bench.ts
 
-ostia bench bench/optimize-imports.bench.ts --filter "medium|large"  # run a subset by group/name
+bunx ostia bench bench/optimize-imports.bench.ts --filter "medium|large"  # run a subset by group/name
 ```
 
 ## In CI
