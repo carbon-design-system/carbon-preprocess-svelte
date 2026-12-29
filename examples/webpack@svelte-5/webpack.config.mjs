@@ -90,7 +90,7 @@ export default {
     OPTIMIZE && new OptimizeComponentsPlugin(),
     new OptimizeCssPlugin(),
     new MiniCssExtractPlugin({
-      filename: PROD ? "[name].[chunkhash].css" : "[name].css",
+      filename: PROD ? "[name].[contenthash].css" : "[name].css",
     }),
     emitHtml,
   ],
