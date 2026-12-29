@@ -11,7 +11,7 @@ name: Evaluate
 # shows up only in `interactions`.
 on:
   pull_request:
-    paths:
+    paths: &paths
       - "src/indexer/**"
       - "src/carbon-library.ts"
       - "src/plugins/**"
@@ -39,32 +39,7 @@ on:
       - ".github/workflows/eval.yml"
   push:
     branches: [main]
-    paths:
-      - "src/indexer/**"
-      - "src/carbon-library.ts"
-      - "src/plugins/**"
-      - "src/preprocessors/**"
-      - "src/optimize-components-loader.ts"
-      - "src/constants.ts"
-      - "src/utils.ts"
-      - "examples/vite-matrix@*/**"
-      - "examples/sveltekit-matrix@*/**"
-      - "examples/rollup/**"
-      - "examples/rolldown/**"
-      - "examples/webpack/**"
-      - "examples/webpack@svelte-5/**"
-      - "examples/rspack/**"
-      - "examples/astro/**"
-      - "scripts/eval-*.ts"
-      - "scripts/prop-aware-cases.ts"
-      - "scripts/wrapper-cases.ts"
-      - "scripts/golden-*.ts"
-      - "scripts/parallel.ts"
-      - "scripts/shards.ts"
-      - "golden/**"
-      - "package.json"
-      - "bun.lock"
-      - ".github/workflows/eval.yml"
+    paths: *paths
   workflow_dispatch:
 
 # A new push to a pull request replaces its run; every push to main finishes.
