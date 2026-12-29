@@ -27,6 +27,7 @@ on:
       - "examples/webpack@svelte-5/**"
       - "examples/rspack/**"
       - "examples/astro/**"
+      - "scripts/build.ts"
       - "scripts/eval-*.ts"
       - "scripts/prop-aware-cases.ts"
       - "scripts/wrapper-cases.ts"
