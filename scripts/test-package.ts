@@ -8,6 +8,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { $ } from "bun";
 
+const DECLARED_EXPORT =
+  /^export (?:declare )?(?:type|class|function|const|interface) (\w+)/gm;
+const NODE_RANGE = /^>=(\d+)$/;
+
 const root = resolve(import.meta.dir, "..");
 const dir = await mkdtemp(join(tmpdir(), "carbon-preprocess-svelte-package-"));
 
@@ -16,7 +20,7 @@ try {
 
   const manifest = JSON.parse(
     await readFile(join(root, "dist/package.json"), "utf8"),
-  ) as Record<string, unknown>;
+  ) as { engines: { node: string }; [field: string]: unknown };
   for (const field of ["dependencies", "peerDependencies"]) {
     if (manifest[field]) throw new Error(`dist/package.json has ${field}`);
   }
@@ -41,6 +45,7 @@ try {
 import * as cps from "carbon-preprocess-svelte";
 
 assert.deepEqual(Object.keys(cps).sort(), ["OptimizeComponentsPlugin", "OptimizeCssPlugin", "createCarbonCssPruner", "createCarbonOptimizer", "optimizeCarbonBun", "optimizeCarbonCss", "optimizeComponents", "optimizeCss", "optimizeImports"]);
+import.meta.resolve("carbon-preprocess-svelte/package.json");
 assert.equal(typeof cps.optimizeImports().script, "function");
 assert.equal(cps.optimizeCss().name, "vite:carbon:optimize-css");
 assert.equal(cps.optimizeComponents().apply, "build");
@@ -56,9 +61,15 @@ assert.deepEqual(taps, ["OptimizeCssPlugin"]);
 `,
   );
   await $`node smoke.js`.cwd(dir);
+  // The oldest Node.js `engines` claims, since an API newer than it fails
+  // the whole package on load.
+  const oldest = NODE_RANGE.exec(manifest.engines.node)?.[1];
+  if (!oldest) throw new Error(`can't read engines ${manifest.engines.node}`);
+  await $`npx --yes node@${oldest}.0.0 smoke.js`.cwd(dir).quiet();
   await $`node ${join(dir, "node_modules/carbon-preprocess-svelte/cli.js")} --help`.quiet();
 
   const IMPORTS = `import {
+  type CarbonBunOptions,
   type CarbonBunPlugin,
   type CarbonCssPruner,
   type CarbonOptimizer,
@@ -100,9 +111,18 @@ const pruned: Record<string, string> = await optimizer.finish({
   css: { "style.css": "" },
   output: { "index.js": "" },
 });
-const bun: CarbonBunPlugin = optimizeCarbonBun({ optimizeCss: false });
+const bunOptions: CarbonBunOptions = { optimizeCss: false };
+const bun: CarbonBunPlugin = optimizeCarbonBun(bunOptions);
 const renamed: Record<string, string> = await bun.pruneBuild({ outputs: [], metafile: { inputs: {}, outputs: {} } });
 `;
+  // A public type is a decision, not a side effect: one the consumer
+  // doesn't import is either untested or exported by accident.
+  const types = await readFile(join(root, "dist/index.d.ts"), "utf8");
+  for (const [, name] of types.matchAll(DECLARED_EXPORT)) {
+    if (!IMPORTS.includes(` ${name},\n`)) {
+      throw new Error(`index.d.ts exports ${name}, which no consumer checks`);
+    }
+  }
   const tsconfig = (file: string) =>
     JSON.stringify({
       compilerOptions: {
