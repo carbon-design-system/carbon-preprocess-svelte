@@ -42,7 +42,7 @@ function flatten(snapshots: Snapshots): Map<string, number> {
       continue;
     }
     for (const [entry, result] of Object.entries(value)) {
-      entries.set(`${name}/${entry}`, (result as Result).after_kb);
+      entries.set(`${name}/${entry}`, result.after_kb);
     }
   }
   return entries;

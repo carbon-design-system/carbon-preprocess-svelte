@@ -1,5 +1,4 @@
 import { group, task } from "ostia";
-import type { Processed } from "svelte/compiler";
 import { optimizeImports } from "../src/preprocessors/optimize-imports";
 
 const preprocessor = optimizeImports();
@@ -10,7 +9,7 @@ function preprocess(content: string) {
     filename: "bench.svelte",
     content,
     markup: "",
-  }) as Processed | undefined;
+  });
 }
 
 const NO_CARBON = `import { onMount } from "svelte";

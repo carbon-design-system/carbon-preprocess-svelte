@@ -44,7 +44,7 @@ function makeCssBundle(source: string): OutputBundle {
       type: "asset",
       source,
     } as OutputAsset,
-  } as unknown as OutputBundle;
+  };
 }
 
 type ResolvedPlugin = {
@@ -133,9 +133,7 @@ describe("optimizeCss (Vite plugin): Carbon can't be read", () => {
       const plugin = resolvePlugin(optimizeCss());
       plugin.configResolved({ root: project.root, logger: quietLogger });
       const ctx = { warn: jest.fn() };
-      await (
-        plugin.buildStart as unknown as (this: typeof ctx) => Promise<void>
-      ).call(ctx);
+      await plugin.buildStart.call(ctx);
       plugin.transform(
         "",
         `node_modules/${CarbonSvelte.Components}/Button.svelte`,
