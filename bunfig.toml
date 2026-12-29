@@ -70,6 +70,7 @@ maxWarnings = 0
 "unicorn/no-array-for-each" = "error"
 "unicorn/no-useless-switch-case" = "error"
 "unicorn/prefer-node-protocol" = "error"
+"unicorn/text-encoding-identifier-case" = "error"
 
 # Scripts, examples and the build-driven tests run their steps one at a
 # time, so each build's output and errors stay readable.

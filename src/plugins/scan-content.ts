@@ -22,7 +22,7 @@ export function* readFiles(
   for (const file of files) {
     const absolute = path.resolve(cwd, file);
     try {
-      yield { file: absolute, code: readFileSync(absolute, "utf-8") };
+      yield { file: absolute, code: readFileSync(absolute, "utf8") };
     } catch {
       // A directory or an unreadable match.
     }

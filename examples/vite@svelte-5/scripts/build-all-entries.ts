@@ -4,7 +4,7 @@ import { $ } from "bun";
 
 const exampleDir = join(import.meta.dirname, "..");
 const manifest = JSON.parse(
-  readFileSync(join(exampleDir, "entries.manifest.json"), "utf-8"),
+  readFileSync(join(exampleDir, "entries.manifest.json"), "utf8"),
 ) as string[];
 
 for (const entry of manifest) {
