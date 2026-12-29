@@ -110,6 +110,8 @@ for (const output of result.outputs) {
 
 </details>
 
+Options it shares with `optimizeCss` are described in full [there](optimize-css.md#optimizecss-api).
+
 ```ts
 optimizeCarbonCss(css, {
   /**
@@ -137,7 +139,7 @@ optimizeCarbonCss(css, {
 
   /**
    * Class selectors to always keep, regardless of which components are
-   * imported. See the `optimizeCss` API above for the string vs. `RegExp`
+   * imported. See the `optimizeCss` API for the string vs. `RegExp`
    * matching rules.
    * @default []
    */
