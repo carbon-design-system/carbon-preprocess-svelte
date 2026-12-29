@@ -67,7 +67,7 @@ Scope test and lint runs to what you touched (`bun test optimize-imports`, `bun 
 The package has two entry points: the library, [`src/index.ts`](src/index.ts), and the `optimize-css` CLI, [`src/cli.ts`](src/cli.ts). The library exports:
 
 ```ts
-export { type CarbonBunPlugin, optimizeCarbonBun } from "./plugins/bun";       // Bun
+export { type CarbonBunOptions, type CarbonBunPlugin, optimizeCarbonBun } from "./plugins/bun";       // Bun
 export { type CarbonOptimizer, type CarbonOptimizerOptions, createCarbonOptimizer } from "./plugins/carbon-optimizer"; // Bundler-agnostic
 export { OptimizeComponentsPlugin } from "./plugins/OptimizeComponentsPlugin"; // Webpack/Rspack
 export { OptimizeCssPlugin } from "./plugins/OptimizeCssPlugin";               // Webpack/Rspack
