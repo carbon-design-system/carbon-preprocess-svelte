@@ -29,6 +29,7 @@ maxWarnings = 0
 "eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/first" = "error"
 "import/no-cycle" = "error"
+"jest/no-commented-out-tests" = "error"
 "jest/no-disabled-tests" = "error"
 "jest/no-duplicate-hooks" = "error"
 "jest/no-focused-tests" = "error"
