@@ -16,8 +16,8 @@ try {
 
 /**
  * Same search strategy as `resolveCarbonRoot`, parameterized by package name
- * so tests can locate the `npm:`-aliased real-version fixtures (e.g.
- * `carbon-components-svelte-old`/`-next`) instead of the real
+ * so tests can locate the `npm:`-aliased older release
+ * (`carbon-components-svelte-old`) instead of the real
  * `carbon-components-svelte` devDependency.
  */
 export function resolvePackageRoot(packageName: string): string {
