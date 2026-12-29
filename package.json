@@ -52,7 +52,7 @@
     "lint:all": "bun fmt && bun lint --fix && svelte-lint --fix",
     "lint:changed": "bun fmt --staged && bun lint --staged --fix && svelte-lint --staged --fix",
     "lint:svelte": "svelte-lint",
-    "knip": "knip",
+    "knip": "knip --treat-config-hints-as-errors",
     "upgrade-examples": "bun scripts/upgrade-examples.ts",
     "eval:prop-aware": "bun scripts/eval-prop-aware.ts",
     "eval:specialize": "bun scripts/eval-specialize.ts",
