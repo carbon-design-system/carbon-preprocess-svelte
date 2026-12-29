@@ -577,7 +577,7 @@ await mapParallel(EXAMPLES, async (example) => {
   const drive = async (variant: string) => {
     const server = serve(path.resolve(dir, spec.outDir(variant)));
     const run = await runScenario(browser, server.url.href, spec);
-    server.stop(true);
+    await server.stop(true);
     return run;
   };
   const runs = new Map<string, Run>();
