@@ -7,4 +7,4 @@ The CSS tools (`optimizeCss`, `OptimizeCssPlugin`, `optimizeCarbonCss`, the CLI)
 | Parsing | With [svelte-ast](https://github.com/metonym/svelte-ast), bundled in, so your project's `svelte` version doesn't matter |
 | On failure | The build warns and leaves Carbon CSS unpruned, instead of failing |
 
-`optimizeImports` reads import paths from Carbon's `src/index.js`.
+`optimizeComponents` and `OptimizeComponentsPlugin` rewrite the components of that same install, and `optimizeImports` reads import paths from its `src/index.js`.
