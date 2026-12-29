@@ -174,6 +174,13 @@ optimizeCarbonCss(css, {
    * @default []
    */
   exclude: ["DataTable"],
+
+  /**
+   * Values for props set from expressions the analysis can't read, as
+   * `optimizeCss`'; a value not listed loses its styles.
+   * @default {}
+   */
+  assume: { Button: { kind: ["primary", "danger"] } },
 });
 ```
 
