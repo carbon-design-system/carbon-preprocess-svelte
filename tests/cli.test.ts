@@ -298,6 +298,28 @@ describe("cli contract", () => {
     }
   });
 
+  test("an invalid --safelist RegExp is a usage error", () => {
+    const dir = createTempProject();
+    try {
+      const result = run(dir, [
+        "optimize-css",
+        "dist/app.css",
+        "--json",
+        "--safelist",
+        "/(/",
+      ]);
+      expect(result.status).toBe(2);
+      expect(JSON.parse(result.stdout).error).toEqual({
+        kind: "usage",
+        message: expect.stringContaining(
+          "--safelist: Invalid regular expression",
+        ),
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("--json prints an error as an object on stdout, with its kind", () => {
     const dir = createTempProject();
     try {

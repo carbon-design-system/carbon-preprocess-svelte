@@ -134,8 +134,13 @@ function parseList(value: string | undefined): string[] {
 
 function parseSafelist(entries: readonly string[]): SafelistEntry[] {
   return entries.map((entry) => {
-    const match = entry.match(REGEXP_SAFELIST_ENTRY);
-    return match ? new RegExp(match[1], match[2]) : entry;
+    const match = REGEXP_SAFELIST_ENTRY.exec(entry);
+    if (!match) return entry;
+    try {
+      return new RegExp(match[1], match[2]);
+    } catch (error) {
+      throw new CliError("usage", `--safelist: ${errorMessage(error)}`);
+    }
   });
 }
 
