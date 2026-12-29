@@ -6,3 +6,5 @@ public/build/
 .svelte-kit
 *.tgz
 .eval-specialize
+.eval-project
+.context
