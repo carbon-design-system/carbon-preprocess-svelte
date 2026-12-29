@@ -218,6 +218,11 @@ export function buildCases(options: CaseOptions): Case[] {
     return seed / 2 ** 31;
   };
   const singles = [...cases];
+  if (singles.length === 0) {
+    throw new Error(
+      `No case matches ${options.apps?.join(", ") ?? options.only ?? "Carbon"}`,
+    );
+  }
   for (
     let i = 0;
     !options.apps && i < options.combos && singles.length > 1;
