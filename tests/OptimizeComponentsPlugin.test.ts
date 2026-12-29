@@ -56,7 +56,7 @@ async function build(
   return {
     stats,
     code: stats.hasErrors() ? "" : readFileSync(bundle, "utf8"),
-    dispose: project.dispose,
+    dispose: () => project.dispose(),
   };
 }
 
