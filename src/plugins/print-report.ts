@@ -1,4 +1,4 @@
-import { BYTES_PER_KB } from "../constants";
+import { BYTES_PER_KB, PACKAGE_NAME } from "../constants";
 import type { AssetSize } from "./print-diff";
 
 // perf: made on first use, like `print-diff.ts`'s, since an
@@ -51,7 +51,7 @@ export function printReport(input: OptimizeCssReportInput): void {
   ];
 
   console.log("");
-  console.log("carbon-preprocess-svelte report");
+  console.log(`${PACKAGE_NAME} report`);
   console.log(
     `  Components that can render (${components.length}): ${components.join(", ") || "none"}`,
   );

@@ -9,6 +9,7 @@ import {
   createCarbonOptimizer,
   type RewrittenComponent,
 } from "./carbon-optimizer";
+import { LOG_PREFIX, PACKAGE_NAME } from "../constants";
 import { isRecord, isSvelteFile } from "../utils";
 
 /**
@@ -118,7 +119,7 @@ function buildModules(
   const { metafile } = result;
   if (!metafile || typeof metafile !== "object") {
     throw new Error(
-      "carbon-preprocess-svelte: optimizeCarbonBun needs the build's metafile: pass `metafile: true` to Bun.build.",
+      `${LOG_PREFIX} optimizeCarbonBun needs the build's metafile: pass \`metafile: true\` to Bun.build.`,
     );
   }
   // Tracked apart, since a chunk an `import()` loads has an entry point too,
@@ -223,7 +224,7 @@ export function optimizeCarbonBun(options?: CarbonBunOptions): CarbonBunPlugin {
     });
 
   return {
-    name: "carbon-preprocess-svelte",
+    name: PACKAGE_NAME,
     setup(build) {
       build.onStart(() => optimizer.prepare(resolveWithBun));
     },
