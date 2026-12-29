@@ -11,6 +11,7 @@ on:
     paths: &paths
       - "src/**"
       - "bench/**"
+      - ".bun-version"
       - "package.json"
       - "bun.lock"
       - ".github/workflows/bench.yml"
