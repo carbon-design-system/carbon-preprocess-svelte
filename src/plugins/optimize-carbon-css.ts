@@ -1,6 +1,7 @@
 import { globSync } from "node:fs";
 import path from "node:path";
 import { CARBON, CSS_FAILURE } from "../carbon-library";
+import { TOKEN_PREFIX } from "../constants";
 import { toCssString } from "../utils";
 import {
   collectedEngine,
@@ -130,7 +131,7 @@ export async function createCarbonCssPruner(
   for (const { code } of files) collectCarbonStylesheets(code, stylesheets);
   // Without `sources`, nothing says which tokens the build reads: every one
   // stays. A bare `--cds-` keeps them all.
-  const namedTokens = tokenNamesFile(tokenNames ?? ["--cds-"]);
+  const namedTokens = tokenNamesFile(tokenNames ?? [TOKEN_PREFIX]);
   const analyzer = await import("svelte-prune/internal/analysis");
   // The first `prune` reads Carbon as it is; the rest trust what it read.
   let first = true;

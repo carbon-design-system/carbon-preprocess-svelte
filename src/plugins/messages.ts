@@ -1,4 +1,4 @@
-import { LOG_PREFIX } from "../constants";
+import { LOG_PREFIX, TOKEN_PREFIX } from "../constants";
 import type { ContentScan } from "./scan-content";
 import { V10_TOKENS } from "./v10-tokens";
 
@@ -37,10 +37,10 @@ const TOKEN_MIGRATION =
 export function undeclaredTokens(names: readonly string[]): string {
   let renamed = false;
   const lines = names.map((name) => {
-    const v11 = V10_TOKENS.get(name.slice("--cds-".length));
+    const v11 = V10_TOKENS.get(name.slice(TOKEN_PREFIX.length));
     if (!v11) return `  ${name}`;
     renamed = true;
-    return `  ${name}: a v10 name, now ${v11.map((n) => `--cds-${n}`).join(" or ")}`;
+    return `  ${name}: a v10 name, now ${v11.map((n) => `${TOKEN_PREFIX}${n}`).join(" or ")}`;
   });
   return [
     `${LOG_PREFIX} CSS reads Carbon tokens that no stylesheet declares, so they resolve to nothing:`,

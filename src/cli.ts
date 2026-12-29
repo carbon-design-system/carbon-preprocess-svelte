@@ -2,7 +2,7 @@ import { globSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { CARBON, CSS_FAILURE } from "./carbon-library";
-import { LOG_PREFIX } from "./constants";
+import { LOG_PREFIX, TOKEN_PREFIX } from "./constants";
 import { resolveCarbonRoot } from "./indexer/resolve-carbon-root";
 import {
   collectedEngine,
@@ -266,7 +266,7 @@ async function main() {
   const engine = {
     ...collectedEngine(usage, analyzer, cwd, [
       ...sources,
-      tokenNamesFile(["--cds-"]),
+      tokenNamesFile([TOKEN_PREFIX]),
     ]),
     stylesheets: [...stylesheets].sort(),
   };

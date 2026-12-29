@@ -1,6 +1,5 @@
 import { filterCss } from "caligula";
-
-const TOKEN_PREFIX = "--cds-";
+import { TOKEN_PREFIX } from "../constants";
 
 // The second group catches a fallback's `,`: a read with one never
 // resolves to nothing, so it can't be reported.
