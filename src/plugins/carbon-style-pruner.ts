@@ -4,7 +4,11 @@ import { filterCss } from "caligula";
 import type { StylePruner } from "svelte-prune/internal/analysis";
 import { CARBON } from "../carbon-library";
 import { resolveCarbonRoot } from "../indexer/resolve-carbon-root";
-import { ALWAYS_ON_CLASSES, CONTEXT_ANCESTORS } from "../constants";
+import {
+  ALWAYS_ON_CLASSES,
+  CarbonSvelte,
+  CONTEXT_ANCESTORS,
+} from "../constants";
 import { isSafelisted, type SafelistEntry } from "./safelist";
 import {
   isFlatpickrKeyframes,
@@ -12,7 +16,9 @@ import {
   isUnusedPlexFace,
 } from "./carbon-rules";
 
-const ALL_STYLESHEETS = ["carbon-components-svelte/css/*.css"];
+const PACKAGE_PREFIX = `${CarbonSvelte.Components}/`;
+const CSS_PREFIX = `${PACKAGE_PREFIX}css/`;
+const ALL_STYLESHEETS = [`${CSS_PREFIX}*.css`];
 // A stylesheet Carbon ships, as a module id: its file name is the part a
 // package path needs.
 const CARBON_STYLESHEET =
@@ -26,7 +32,7 @@ export function bundledStylesheets(ids: Iterable<string>): string[] {
   const paths = new Set<string>();
   for (const id of ids) {
     const name = CARBON_STYLESHEET.exec(id)?.[1];
-    if (name) paths.add(`carbon-components-svelte/css/${name}`);
+    if (name) paths.add(`${CSS_PREFIX}${name}`);
   }
   return [...paths].sort();
 }
@@ -40,9 +46,9 @@ export function collectCarbonStylesheets(
   code: string,
   into: Set<string>,
 ): void {
-  if (!code.includes("carbon-components-svelte/css/")) return;
+  if (!code.includes(CSS_PREFIX)) return;
   for (const [, name] of code.matchAll(STYLESHEET_PATH)) {
-    into.add(`carbon-components-svelte/css/${name}`);
+    into.add(`${CSS_PREFIX}${name}`);
   }
 }
 
@@ -99,10 +105,7 @@ function definedNames(
   }
   const names: DefinedNames = { classes: new Set(), properties: new Set() };
   for (const stylesheet of stylesheets) {
-    const file = path.join(
-      carbonRoot,
-      stylesheet.slice("carbon-components-svelte/".length),
-    );
+    const file = path.join(carbonRoot, stylesheet.slice(PACKAGE_PREFIX.length));
     let cached = definedCache.get(file);
     try {
       const { mtimeMs } = statSync(file);
@@ -126,8 +129,8 @@ function definedNames(
 // Every theme defines the same classes, so one stylesheet lists them.
 export function carbonStylesheetClasses(root: string): string[] {
   const names =
-    definedNames(["carbon-components-svelte/css/all.css"], root) ??
-    definedNames(["carbon-components-svelte/css/white.css"], root);
+    definedNames([`${CSS_PREFIX}all.css`], root) ??
+    definedNames([`${CSS_PREFIX}white.css`], root);
   return [...(names?.classes ?? [])].map(
     (cls) => `.${cls.replaceAll("\\", "")}`,
   );
@@ -164,11 +167,12 @@ function installedStylesheets(
   } catch {
     return [];
   }
-  const prefix = "carbon-components-svelte/";
   return stylesheets.filter(
     (stylesheet) =>
-      stylesheet.startsWith(prefix) &&
-      existsSync(path.join(carbonRoot, stylesheet.slice(prefix.length))),
+      stylesheet.startsWith(PACKAGE_PREFIX) &&
+      existsSync(
+        path.join(carbonRoot, stylesheet.slice(PACKAGE_PREFIX.length)),
+      ),
   );
 }
 
