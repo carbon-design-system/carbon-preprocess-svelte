@@ -67,6 +67,11 @@ on:
       - ".github/workflows/eval.yml"
   workflow_dispatch:
 
+# A new push to a pull request replaces its run; every push to main finishes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   prop-aware:
     name: prop-aware CSS
