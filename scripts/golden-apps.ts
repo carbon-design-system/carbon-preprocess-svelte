@@ -21,25 +21,30 @@ export type GoldenApp = {
 
 export function goldenApps(root: string, only?: string): GoldenApp[] {
   const golden = path.join(root, "golden");
-  return globSync("*/src/App.svelte", { cwd: golden })
+  const entries = globSync("*/src/App.svelte", { cwd: golden })
     .map((entry) => path.join(golden, entry))
     .filter((entry) => !only || entry.includes(`${path.sep}${only}${path.sep}`))
-    .sort()
-    .map((entry) => {
-      const src = path.dirname(entry);
-      const files = globSync("**/*.{svelte,ts,js}", { cwd: src })
-        .sort()
-        .map((name) => {
-          const file = path.join(src, name);
-          return { file, code: readFileSync(file, "utf8") };
-        });
-      const imported = new Set<string>();
-      for (const { code } of files) collectCarbonImports(code, imported);
-      return {
-        id: `golden/${path.basename(path.dirname(src))}`,
-        entry,
-        files,
-        components: [...imported],
-      };
-    });
+    .sort();
+  if (entries.length === 0) {
+    throw new Error(
+      only ? `No golden app named ${only}` : `No app in ${golden}`,
+    );
+  }
+  return entries.map((entry) => {
+    const src = path.dirname(entry);
+    const files = globSync("**/*.{svelte,ts,js}", { cwd: src })
+      .sort()
+      .map((name) => {
+        const file = path.join(src, name);
+        return { file, code: readFileSync(file, "utf8") };
+      });
+    const imported = new Set<string>();
+    for (const { code } of files) collectCarbonImports(code, imported);
+    return {
+      id: `golden/${path.basename(path.dirname(src))}`,
+      entry,
+      files,
+      components: [...imported],
+    };
+  });
 }
