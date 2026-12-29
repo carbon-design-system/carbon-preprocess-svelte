@@ -22,7 +22,7 @@ carbon-preprocess-svelte: pruned Carbon CSS
   assets/index-CU4gbKFa.css  606.3 kB  →  53.2 kB  -91%
 ```
 
-It has no dependencies, and runs on Node 22 or later, or Bun.
+It has no dependencies, supports Svelte 3, 4 and 5, and runs on Node 22 or later, or Bun.
 
 ## Quick start
 
