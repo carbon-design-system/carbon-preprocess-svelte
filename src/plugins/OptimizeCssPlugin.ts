@@ -28,6 +28,9 @@ import {
 import { collectCarbonTokens, scanContent } from "./scan-content";
 import { hasOptimizableCss } from "./carbon-rules";
 
+// Not the class's `name`, which the published build minifies.
+const OPTIMIZE_CSS_PLUGIN_NAME = "OptimizeCssPlugin";
+
 /**
  * Structural subset of the webpack/Rspack `Compiler` and `Compilation`
  * APIs this plugin uses, so it works with either bundler without depending
@@ -143,7 +146,7 @@ export class OptimizeCssPlugin {
     const carbon = libraryPaths(CARBON);
 
     compiler.hooks.thisCompilation.tap(
-      OptimizeCssPlugin.name,
+      OPTIMIZE_CSS_PLUGIN_NAME,
       (compilation) => {
         const ids = new Set<string>();
         const moduleClasses = new Set<string>();
@@ -157,7 +160,7 @@ export class OptimizeCssPlugin {
         };
 
         compilation.hooks.finishModules.tap(
-          OptimizeCssPlugin.name,
+          OPTIMIZE_CSS_PLUGIN_NAME,
           (modules) => {
             for (const module of modules) {
               const resource = module.resource;
@@ -195,7 +198,7 @@ export class OptimizeCssPlugin {
         // a minifier never sees the unused rules.
         compilation.hooks.processAssets.tapPromise(
           {
-            name: OptimizeCssPlugin.name,
+            name: OPTIMIZE_CSS_PLUGIN_NAME,
             stage: Compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_SIZE,
           },
           async (assets) => {
