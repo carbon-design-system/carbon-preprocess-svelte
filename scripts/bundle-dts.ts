@@ -271,9 +271,9 @@ function bundledDts(
 ): string {
   const [name, ...rest] = spec.split("/");
   const dir = join(root, "node_modules", name);
-  const manifest: { exports: Record<string, { types: string }> } = JSON.parse(
+  const manifest = JSON.parse(
     readFileSync(join(dir, "package.json"), "utf8"),
-  );
+  ) as { exports: Record<string, { types: string }> };
   const subpath = rest.length > 0 ? `./${rest.join("/")}` : ".";
   const file = norm(join(dir, manifest.exports[subpath].types));
   if (!emitted.has(file)) emitted.set(file, readFileSync(file, "utf8"));

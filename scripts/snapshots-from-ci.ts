@@ -61,8 +61,9 @@ try {
     );
   }
   const observed = readFileSync(path.join(dir, "e2e-observed.json"), "utf8");
-  const before = flatten(JSON.parse(readFileSync(SNAPSHOT_PATH, "utf8")));
-  const after = flatten(JSON.parse(observed));
+  const parse = (json: string) => flatten(JSON.parse(json) as Snapshots);
+  const before = parse(readFileSync(SNAPSHOT_PATH, "utf8"));
+  const after = parse(observed);
   writeFileSync(SNAPSHOT_PATH, observed);
 
   let changed = 0;

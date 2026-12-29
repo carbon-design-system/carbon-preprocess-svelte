@@ -31,6 +31,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { plugin } from "bun";
 import { filterCss } from "caligula";
+import type { Component } from "svelte";
 import { requiredClasses } from "caligula/selector";
 import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
@@ -192,7 +193,7 @@ async function evaluate(testCase: Case, n: number): Promise<Outcome> {
 
   let rendered: Set<string>;
   try {
-    const App = (await import(file)).default;
+    const { default: App } = (await import(file)) as { default: Component };
     const { body } = render(App, { props: {} });
     rendered = new Set();
     for (const match of body.matchAll(CLASS_ATTR)) {
