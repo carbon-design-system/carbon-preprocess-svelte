@@ -236,6 +236,23 @@ describe("cli contract", () => {
     expect(out.files[0].after).toBeLessThan(out.files[0].before);
   });
 
+  test("an invalid --safelist RegExp is a usage error", () => {
+    const result = run(dir, [
+      "optimize-css",
+      "dist/app.css",
+      "--json",
+      "--safelist",
+      "/(/",
+    ]);
+    expect(result.status).toBe(2);
+    expect(JSON.parse(result.stdout).error).toEqual({
+      kind: "usage",
+      message: expect.stringContaining(
+        "--safelist: Invalid regular expression",
+      ),
+    });
+  });
+
   test("--json prints an error as an object on stdout, with its kind", () => {
     const result = run(dir, ["optimize-css", "dist/nope.css", "--json"]);
     expect(result.status).toBe(2);
