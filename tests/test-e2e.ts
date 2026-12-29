@@ -328,6 +328,11 @@ async function main() {
     }
     examples.push(dir);
   }
+  const unknown = ONLY_EXAMPLES?.filter(
+    (example) => !examples.includes(`examples/${example}`),
+  );
+  if (unknown?.length)
+    throw new Error(`No example named ${unknown.join(", ")}`);
 
   for (const dir of examples) {
     console.log(`\nInstalling: ${dir}`);
