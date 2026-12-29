@@ -35,6 +35,7 @@ export default defineConfig({
   ignore: [
     "**/*.md",
     "LICENSE",
+    ".gitattributes",
     ".gitignore",
     // Options for `bun fmt`, `bun lint` and svelte-lint only.
     "bunfig.toml",
