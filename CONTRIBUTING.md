@@ -12,7 +12,7 @@ If you're not sure what to build or how to approach a change, [file an issue](ht
 
 ## Prerequisites
 
-[Bun](https://bun.sh/) is the package manager, test runner, and bundler. There is no separate Node toolchain for development. Run package scripts with `bun run <script>` and one-off binaries with `bunx <bin>`.
+[Bun](https://bun.sh/) is the package manager, test runner, and bundler. Use the version in [`.bun-version`](.bun-version), which CI runs too: another one can format, lint or bundle differently. Development needs Node only for `bun run test:package`, which installs the package with npm and loads it in Node. Run package scripts with `bun run <script>` and one-off binaries with `bunx <bin>`.
 
 The package has no runtime dependencies. Everything it needs (`caligula`, `svelte-prune`, `svelte-ast`, …) is bundled into `dist/` at build time, which is why those packages sit in `devDependencies`. `optimizeImports` and svelte-prune's analysis parse with [`svelte-ast`](https://github.com/metonym/svelte-ast), not `svelte/compiler`, so the published package never loads `svelte`: `scripts/build.ts` fails the build if anything in `dist/` imports `"svelte"` or `"svelte/…"`. It matches text, so a string in bundled code counts too: svelte-ast's error `from "svelte-ast/typescript"` is why it needs a quote or `/` right after `svelte`. `carbon-components-svelte` is _also_ a `devDependency`, for tests and benchmarks; the published package reads the consumer's install instead.
 
