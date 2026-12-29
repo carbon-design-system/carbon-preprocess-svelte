@@ -81,7 +81,7 @@ export { optimizeImports } from "./preprocessors/optimize-imports";            /
 
 Keep this surface small: a new export, option or CLI flag is a decision for an issue, not a side effect of another change.
 
-Everything leans on the helpers in [`src/constants.ts`](src/constants.ts) / [`src/utils.ts`](src/utils.ts) (`isSvelteFile`, `isCssFile`, `isCarbonSvelteImport`, the `CarbonSvelte` package-name map, the `bx--` prefix regex).
+Everything leans on the helpers in [`src/constants.ts`](src/constants.ts) / [`src/utils.ts`](src/utils.ts) (`isSvelteFile`, `isCssFile`, `isCarbonSvelteImport`, the `CarbonSvelte` package-name map, the `--cds-` token prefix).
 
 [`resolve-carbon-root.ts`](src/indexer/resolve-carbon-root.ts) finds the installed `carbon-components-svelte` from the project root (Vite `root`, webpack/Rspack `context`, `optimizeCarbonCss`'s `cwd`, the CLI's `--cwd`), searching from the project first and this package's own install location second, so a hoisted monorepo install still finds the app's Carbon. It uses `require.resolve.paths()` rather than a package.json subpath because Carbon's `exports` map doesn't declare `./package.json`, so a direct `require.resolve` throws under strict Node ESM even though it works under Bun. Everything the CSS tools know about Carbon (which classes each component can render, under which props, and which its stylesheet defines) is read from that install by svelte-prune, so nothing is checked in or shipped, and every consumer runs against whatever Carbon release they have: a gate that only holds for the latest release is a bug.
 
