@@ -69,7 +69,7 @@ The build fails if its output can still call `hydrate()`, so a wrong setting can
 
 In [vite-matrix@svelte-5](../examples/vite-matrix@svelte-5), which only mounts, its `client-only` variant takes gzipped JS from 101.27 kB (`full`) to 99.51 kB, another 1.7%, and behaves identically through the interaction evals.
 
-Where it runs:
+## Where it runs
 
 | Bundler | Plugin order | Runs on |
 | :--- | :--- | :--- |
