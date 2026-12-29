@@ -184,6 +184,8 @@ optimizeCarbonCss(css, {
 });
 ```
 
+It resolves to `{ css, removed }`: the pruned stylesheet, and how much was removed from it (`0` when nothing was).
+
 ### One sheet, many pages: `createCarbonCssPruner`
 
 To prune the same stylesheet once per page (each page with its own components and safelist), make a pruner once and call `prune` per page. It takes `optimizeCarbonCss`'s options except `components` and `safelist`, which `prune` takes, and each `prune` returns what `optimizeCarbonCss` returns for the same options.
