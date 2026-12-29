@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
+import { SourceMap, type SourceMapPayload } from "node:module";
 import path from "node:path";
 import { optimizeImports } from "carbon-preprocess-svelte";
 import { readCarbonExports } from "carbon-preprocess-svelte/indexer/carbon-exports";
@@ -155,21 +156,49 @@ import Analytics from "carbon-pictograms-svelte/lib/Analytics.svelte";`);
   });
 
   test("type-only barrel statements are left untouched", () => {
-    expect(
-      preprocess({
-        content: `import type { ButtonProps } from "carbon-components-svelte";`,
-      }),
-    ).toEqual(`import type { ButtonProps } from "carbon-components-svelte";`);
+    // Names the barrel exports, which a value import would be rewritten for.
+    const content = `import type { Button } from "carbon-components-svelte";
+import type { Add } from "carbon-icons-svelte";`;
+    expect(preprocess({ content })).toEqual(content);
   });
 
   test("type-only specifiers stay on the barrel while values are rewritten", () => {
     expect(
       preprocess({
-        content: `import { Button, type ButtonSize } from "carbon-components-svelte";`,
+        content: `import { Button, type Tag } from "carbon-components-svelte";`,
       }),
     )
       .toEqual(`import Button from "carbon-components-svelte/src/Button/Button.svelte";
-import { type ButtonSize } from "carbon-components-svelte";`);
+import { type Tag } from "carbon-components-svelte";`);
+  });
+
+  test("the source map leads each line back to the one it came from", () => {
+    const content = `const before = 1;
+import { Button, Tag } from "carbon-components-svelte";
+const between = 2;
+import { Add } from "carbon-icons-svelte";
+let after = 3;`;
+    const result = optimizeImports().script({
+      content,
+      filename: "/app/src/App.svelte",
+    });
+    const map = new SourceMap(result?.map as SourceMapPayload);
+    const source = content.split("\n");
+    const origins = result?.code.split("\n").map((_, line) => {
+      const entry = map.findEntry(line, 0);
+      // Svelte only offsets a map to the `<script>` under the file's name.
+      expect(entry.originalSource).toBe("App.svelte");
+      return source[entry.originalLine];
+    });
+    const [before, components, between, icons, after] = source;
+    expect(origins).toEqual([
+      before,
+      components,
+      components,
+      between,
+      icons,
+      after,
+    ]);
   });
 
   test("imports in comments and strings are left alone", () => {
