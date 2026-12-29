@@ -1,6 +1,7 @@
 /**
  * Builds a golden app (`golden/<name>`) with Vite and this package's own
- * plugins, one variant at a time, for `eval-interactions.ts`:
+ * plugins, one variant at a time, for `eval-interactions.ts`, the golden
+ * sizes and the Bun parity tests:
  *
  * - `baseline`: no optimization.
  * - `css`: `optimizeCss()`.
