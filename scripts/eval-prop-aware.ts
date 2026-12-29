@@ -32,9 +32,6 @@ import { parseArgs } from "node:util";
 import { plugin } from "bun";
 import { filterCss } from "caligula";
 import { requiredClasses } from "caligula/selector";
-
-/** The analysis module, as the plugins load it, for the pruner. */
-const analyzer = await import("svelte-prune/internal/analysis");
 import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
 import { CARBON, CSS_FAILURE } from "../src/carbon-library";
@@ -45,6 +42,9 @@ import {
 } from "../src/plugins/create-optimized-css";
 import { buildCases, type Case, caseSource } from "./prop-aware-cases";
 import { parseShard, runSharded } from "./shards";
+
+/** The analysis module, as the plugins load it, for the pruner. */
+const analyzer = await import("svelte-prune/internal/analysis");
 
 // Components that schedule DOM work after an SSR render (`tick().then(…)`)
 // reject outside the browser; that's not what this script measures.
