@@ -65,6 +65,7 @@ maxWarnings = 0
 "oxc/uninvoked-array-callback" = "error"
 "prefer-arrow-callback" = "error"
 "prefer-const" = "error"
+"unicorn/no-abusive-eslint-disable" = "error"
 "unicorn/no-array-for-each" = "error"
 "unicorn/no-useless-switch-case" = "error"
 "unicorn/prefer-node-protocol" = "error"
