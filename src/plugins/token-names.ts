@@ -78,15 +78,17 @@ export function collectModuleTokens(
   for (const { id, code } of modules) {
     // A stylesheet names the tokens it defines too: only its reads count,
     // and not Carbon's own, whose pruned rules' reads don't.
-    if (code && isCssFile(stripQuery(id))) {
-      if (!RE_CARBON_STYLESHEET.test(id)) collectTokenReads(code, styles);
-    } else if (code) {
-      let source = code;
+    // Most modules name no token, so this skips the regexes below.
+    const named = code?.includes(TOKEN_PREFIX) ? code : undefined;
+    if (named && isCssFile(stripQuery(id))) {
+      if (!RE_CARBON_STYLESHEET.test(id)) collectTokenReads(named, styles);
+    } else if (named) {
+      let source = named;
       if (isSvelteFile(id)) {
-        for (const [style] of code.matchAll(STYLE_BLOCK)) {
+        for (const [style] of named.matchAll(STYLE_BLOCK)) {
           collectTokenNames(style, styles);
         }
-        source = code.replace(STYLE_BLOCK, "");
+        source = named.replace(STYLE_BLOCK, "");
       }
       collectTokenNames(source, names, written);
     }
