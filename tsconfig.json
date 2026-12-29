@@ -6,6 +6,7 @@
     "strict": true,
     "erasableSyntaxOnly": true,
     "isolatedModules": true,
+    "noImplicitOverride": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "verbatimModuleSyntax": true,
