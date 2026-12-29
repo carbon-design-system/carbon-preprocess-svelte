@@ -14,7 +14,8 @@ const DIST_PREFIX = /^\.\/dist\//;
 
 const isWatchMode =
   process.argv.includes("-w") || process.argv.includes("--watch");
-const root = process.cwd();
+const root = resolve(import.meta.dir, "..");
+process.chdir(root);
 const outDir = resolve(root, "dist");
 
 await $`rm -rf ${outDir}; mkdir ${outDir}`;
