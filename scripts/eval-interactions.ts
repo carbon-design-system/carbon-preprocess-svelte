@@ -331,6 +331,21 @@ const EXAMPLE_SPECS: Record<string, Example> = {
 const EXAMPLES = args.examples
   ? args.examples.split(",")
   : Object.keys(EXAMPLE_SPECS);
+for (const example of EXAMPLES) {
+  if (!(example in EXAMPLE_SPECS)) {
+    throw new Error(
+      `No interaction scenario for ${example}: use ${Object.keys(EXAMPLE_SPECS).join(", ")}`,
+    );
+  }
+  if (
+    !EXAMPLE_SPECS[example].golden &&
+    !existsSync(path.join(ROOT, "examples", example, "node_modules"))
+  ) {
+    throw new Error(
+      `${example}: install its dependencies first (see its README)`,
+    );
+  }
+}
 
 /**
  * Counts elements removed from the document: a hydration mismatch throws
@@ -565,15 +580,9 @@ const scriptErrors: string[] = [];
 
 await mapParallel(EXAMPLES, async (example) => {
   const spec = EXAMPLE_SPECS[example];
-  if (!spec) throw new Error(`no interaction scenario for ${example}`);
   const dir = spec.golden
     ? path.join(ROOT, "golden", spec.golden)
     : path.join(ROOT, "examples", example);
-  if (!spec.golden && !existsSync(path.join(dir, "node_modules"))) {
-    throw new Error(
-      `${example}: install its dependencies first (see its README)`,
-    );
-  }
   const drive = async (variant: string) => {
     const server = serve(path.resolve(dir, spec.outDir(variant)));
     const run = await runScenario(browser, server.url.href, spec);
