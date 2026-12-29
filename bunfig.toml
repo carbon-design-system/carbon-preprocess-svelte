@@ -30,6 +30,7 @@ maxWarnings = 0
 "import/first" = "error"
 "import/no-cycle" = "error"
 "jest/no-disabled-tests" = "error"
+"jest/no-duplicate-hooks" = "error"
 "jest/no-focused-tests" = "error"
 "jest/no-identical-title" = "error"
 "no-await-in-loop" = "error"
