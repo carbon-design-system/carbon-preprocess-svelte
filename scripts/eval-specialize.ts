@@ -80,9 +80,15 @@ const PROJECT = realpathSync(path.resolve(args.project ?? ROOT));
 const OUT = path.join(PROJECT, ".eval-specialize");
 const carbonRoot = resolveCarbonRoot(PROJECT);
 
-const svelteVersion: string = JSON.parse(
-  readFileSync(Bun.resolveSync("svelte/package.json", PROJECT), "utf8"),
-).version;
+function packageVersion(manifest: string): string {
+  const { version } = JSON.parse(readFileSync(manifest, "utf8")) as {
+    version: string;
+  };
+  return version;
+}
+const svelteVersion = packageVersion(
+  Bun.resolveSync("svelte/package.json", PROJECT),
+);
 const svelteMajor = Number(svelteVersion.split(".")[0]);
 type Compile = (
   source: string,
@@ -456,7 +462,7 @@ const timings = outcomes
   .sort((a, b) => a - b);
 
 console.log(`
-specialize accuracy: svelte ${svelteVersion}, carbon-components-svelte ${JSON.parse(readFileSync(path.join(carbonRoot, "package.json"), "utf8")).version} (${cases.length} apps, ${((performance.now() - started) / 1000).toFixed(0)}s)
+specialize accuracy: svelte ${svelteVersion}, carbon-components-svelte ${packageVersion(path.join(carbonRoot, "package.json"))} (${cases.length} apps, ${((performance.now() - started) / 1000).toFixed(0)}s)
   identical SSR HTML    ${count("identical")}
   DIFFERENT             ${count("DIFFERENT")}
   INVALID-OUTPUT        ${count("INVALID-OUTPUT")}

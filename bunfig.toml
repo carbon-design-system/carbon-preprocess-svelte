@@ -97,12 +97,16 @@ sortOrder = "none"
 files = ["golden/*/src/main.ts"]
 rules = { "@typescript-eslint/consistent-type-assertions" = "off" }
 
-# The type-safety rules hold in src/, bench/ and golden/ first. Tests,
-# scripts and examples still read untyped fixtures and results, so the
-# rules come to them later, one area at a time.
+# Scripts name the shape of the JSON they read with an assertion.
+[[lint.overrides]]
+files = ["scripts/**"]
+rules = { "@typescript-eslint/consistent-type-assertions" = "off" }
+
+# Tests and examples still read untyped fixtures and results, so the rest of
+# the type-safety rules come to them later.
 # svelte-lint has no types for what a component's markup renders.
 [[lint.overrides]]
-files = ["tests/**", "scripts/**", "examples/**", "golden/**/*.svelte"]
+files = ["tests/**", "examples/**", "golden/**/*.svelte"]
 
 [lint.overrides.rules]
 "@typescript-eslint/consistent-type-assertions" = "off"

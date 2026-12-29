@@ -60,7 +60,7 @@ export async function runSharded<C, R>(
         children.push(child);
         const code = await child.exited;
         if (code !== 0) throw new Error(`shard ${index} exited ${code}`);
-        return JSON.parse(await readFile(out, "utf8"));
+        return JSON.parse(await readFile(out, "utf8")) as R[];
       }),
     );
     return cases.map((_, n) => shards[n % count][Math.floor(n / count)]);

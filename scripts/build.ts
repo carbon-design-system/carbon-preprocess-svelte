@@ -43,9 +43,14 @@ async function emitTypeDeclarations() {
   }
 }
 
+type Manifest = {
+  [field: string]: unknown;
+  bin: Record<string, string>;
+};
+
 async function slimPackageManifest() {
   const manifestPath = resolve(outDir, "package.json");
-  const pkg = await Bun.file(manifestPath).json();
+  const pkg = (await Bun.file(manifestPath).json()) as Manifest;
 
   for (const key of STRIP_PKG_FIELDS) {
     delete pkg[key];
@@ -55,10 +60,8 @@ async function slimPackageManifest() {
   // once published from it.
   pkg.exports = JSON.parse(
     JSON.stringify(pkg.exports).replaceAll('"./dist/', '"./'),
-  );
-  for (const [name, path] of Object.entries(
-    pkg.bin as Record<string, string>,
-  )) {
+  ) as unknown;
+  for (const [name, path] of Object.entries(pkg.bin)) {
     pkg.bin[name] = path.replace(DIST_PREFIX, "");
   }
 

@@ -16,7 +16,7 @@ try {
 
   const manifest = JSON.parse(
     await readFile(join(root, "dist/package.json"), "utf8"),
-  );
+  ) as Record<string, unknown>;
   for (const field of ["dependencies", "peerDependencies"]) {
     if (manifest[field]) throw new Error(`dist/package.json has ${field}`);
   }
