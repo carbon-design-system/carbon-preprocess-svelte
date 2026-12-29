@@ -9,6 +9,10 @@ export const PACKAGE_NAME = "carbon-preprocess-svelte";
 // On every warning and error the package logs, so users can grep for it.
 export const LOG_PREFIX = `${PACKAGE_NAME}:`;
 
+// Carbon's custom properties. On its own, it stands for every token, since
+// code that builds names (`--cds-${name}`) can name any of them.
+export const TOKEN_PREFIX = "--cds-";
+
 export const ALWAYS_ON_CLASSES = [".bx--body"];
 
 // Kept without a component rendering them, since the app or a third party

@@ -1,9 +1,8 @@
 // Carbon token (`--cds-*`) names in sources, for svelte-prune's pruner.
 
 import { existsSync, readFileSync } from "node:fs";
+import { TOKEN_PREFIX } from "../constants";
 import { isCssFile, isSvelteFile, stripQuery } from "../utils";
-
-const TOKEN_PREFIX = "--cds-";
 
 // Matches a bare `--cds-` too, since code that builds names
 // (`` `--cds-${name}` ``) names every token.
