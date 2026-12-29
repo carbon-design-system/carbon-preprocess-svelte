@@ -35,6 +35,7 @@ maxWarnings = 0
 "no-duplicate-imports" = "error"
 "no-extra-label" = "error"
 "no-lone-blocks" = "error"
+"no-param-reassign" = "error"
 "no-restricted-imports" = [
   "error",
   { paths = [
