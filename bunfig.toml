@@ -101,7 +101,6 @@ files = ["tests/**", "scripts/**", "examples/**", "golden/**", "bench/**"]
 [lint.overrides.rules]
 "@typescript-eslint/consistent-type-assertions" = "off"
 "@typescript-eslint/no-floating-promises" = "off"
-"@typescript-eslint/no-misused-promises" = "off"
 "@typescript-eslint/no-redundant-type-constituents" = "off"
 "@typescript-eslint/no-unnecessary-type-assertion" = "off"
 "@typescript-eslint/no-unsafe-argument" = "off"
