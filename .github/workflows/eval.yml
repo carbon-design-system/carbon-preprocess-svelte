@@ -34,6 +34,7 @@ on:
       - "scripts/parallel.ts"
       - "scripts/shards.ts"
       - "golden/**"
+      - ".bun-version"
       - "package.json"
       - "bun.lock"
       - ".github/workflows/eval.yml"
