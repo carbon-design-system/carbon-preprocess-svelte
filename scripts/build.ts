@@ -184,7 +184,7 @@ if (isWatchMode) {
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         console.log(`\nFile changed: ${filename}`);
-        rebuild();
+        void rebuild();
       }, 100);
     },
   );
