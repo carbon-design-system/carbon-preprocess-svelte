@@ -27,6 +27,7 @@ maxWarnings = 0
 "jest/no-disabled-tests" = "error"
 "jest/no-focused-tests" = "error"
 "no-await-in-loop" = "error"
+"no-duplicate-imports" = "error"
 "no-extra-label" = "error"
 "no-lone-blocks" = "error"
 "no-restricted-imports" = [

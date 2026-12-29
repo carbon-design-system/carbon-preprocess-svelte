@@ -1,8 +1,7 @@
 import { existsSync } from "node:fs";
-import type { Summary } from "svelte-prune/internal";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { WebpackCompiler } from "svelte-prune/internal";
+import type { Summary, WebpackCompiler } from "svelte-prune/internal";
 import { SveltePrunePlugin } from "svelte-prune/webpack";
 import { CARBON, SPECIALIZE_FAILURE } from "../carbon-library";
 import type { OptimizeComponentsOptions } from "./optimize-components";

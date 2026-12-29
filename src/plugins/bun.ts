@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { isSvelteFile } from "../utils";
 import {
   type CarbonBuildModule,
   type CarbonOptimizer,
@@ -10,7 +9,7 @@ import {
   createCarbonOptimizer,
   type RewrittenComponent,
 } from "./carbon-optimizer";
-import { isRecord } from "../utils";
+import { isRecord, isSvelteFile } from "../utils";
 
 /**
  * The parts of `Bun.build`'s result this reads. Declared here, not
