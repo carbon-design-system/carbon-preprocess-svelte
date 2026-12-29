@@ -204,7 +204,7 @@ On a PR, `bivium plan` decides which of steps 6 to 8 run: the unit tests a chang
 
 Run those locally before pushing. The e2e suite runs in CI, so a snapshot you forgot to update will fail the build; the failed run uploads what it observed, and `bun run snapshots:from-ci` writes it to `e2e.json` when the change is intended.
 
-[`.github/workflows/eval.yml`](.github/workflows/eval.yml) runs the accuracy checks when the indexer, the plugins, the examples or the golden apps change: `eval:prop-aware`, `eval:specialize` on Svelte 3, 4 and 5 (and 5 with `--unwrap`), and the golden apps. [`.github/workflows/bench.yml`](.github/workflows/bench.yml) pairs every benchmark on a PR against its base with `ostia ab` and writes the comparison to the job summary.
+[`.github/workflows/eval.yml`](.github/workflows/eval.yml) runs the accuracy checks when the indexer, the plugins, the examples or the golden apps change: `eval:prop-aware`, `eval:specialize` on Svelte 3, 4 and 5 (and 5 with `--unwrap`), the golden apps, and `eval:interactions` on the examples. [`.github/workflows/bench.yml`](.github/workflows/bench.yml) pairs every benchmark on a PR against its base with `ostia ab` and writes the comparison to the job summary.
 
 ## Commit messages
 
