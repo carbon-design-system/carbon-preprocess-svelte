@@ -36,7 +36,7 @@ jobs:
         # to main skips this step, so every suite below runs in full.
         id: plan
         if: github.event_name == 'pull_request'
-        run: bunx --bun bivium plan origin/${{ github.base_ref }} --github
+        run: bunx --bun bivium plan "origin/$GITHUB_BASE_REF" --github
 
       - name: Check the test plan can read every test's inputs
         run: bunx --bun bivium check --max-unknown 0

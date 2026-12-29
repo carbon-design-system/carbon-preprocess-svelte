@@ -58,7 +58,7 @@ jobs:
         run: |
           set +e
           ./node_modules/.bin/ostia ab bench/*.bench.ts \
-            --base "origin/${{ github.base_ref }}" \
+            --base "origin/$GITHUB_BASE_REF" \
             --export-json "$GITHUB_WORKSPACE/compare.json" \
             --format markdown > compare.md
           status=$?
