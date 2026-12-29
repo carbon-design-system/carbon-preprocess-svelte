@@ -45,6 +45,7 @@ bun install
 | --- | --- |
 | `bun run test` | Unit and snapshot tests (`bun test --parallel`). |
 | `bun run test:changed` | The unit tests the working tree's changes since `main` can reach, picked by [bivium](https://github.com/metonym/bivium) from [`bivium.config.ts`](bivium.config.ts). |
+| `bun run verify` | Every check CI runs before the tests: format, lint, types, knip and the test plan. Writes nothing. |
 | `bun run build` | Bundle `src/index.ts` and `src/cli.ts` to `dist/`, emit `.d.ts`, write a publish-ready `dist/package.json`. Add `-w` for watch mode. |
 | `bun run typecheck` | `bun check` (Bun's built-in type checker) over `bench/`, `scripts/`, `src/`, `tests/`. |
 | `bun run typecheck:svelte` | [svelte-typecheck](https://github.com/metonym/svelte-typecheck) over the `.svelte` files in [`golden/`](golden/README.md). Warnings fail. |
@@ -204,7 +205,7 @@ To try unreleased `carbon-components-svelte` work, link the checkout into the pr
 
 On a PR, `bivium plan` decides which of steps 6 to 8 run: the unit tests a change can reach, and `test:package` and `test:e2e` only when a change can reach them. Pushes to `main` run everything. bivium follows imports; a file that reads one of this repository's files from disk (a fixture, a golden app, an example) names it with `// @reads <glob>`, or the plan misses it. `src/`, `tests/*.test.ts` and `tests/helpers/` are `hermetic` in `bivium.config.ts`: their other disk reads are the user's project, the installed Carbon packages, or temp directories. `bunx bivium why <test>` shows why a test was picked, and `bunx bivium check` lists anything the plan can't read.
 
-Run those locally before pushing. The e2e suite runs in CI, so a snapshot you forgot to update will fail the build; the failed run uploads what it observed, and `bun run snapshots:from-ci` writes it to `e2e.json` when the change is intended.
+Before pushing, run `bun run verify` (steps 2 to 5) and the tests your change can reach (`bun run test:changed`). The e2e suite runs in CI, so a snapshot you forgot to update will fail the build; the failed run uploads what it observed, and `bun run snapshots:from-ci` writes it to `e2e.json` when the change is intended.
 
 [`.github/workflows/eval.yml`](.github/workflows/eval.yml) runs the accuracy checks when the indexer, the plugins, the examples or the golden apps change: `eval:prop-aware`, `eval:specialize` on Svelte 3, 4 and 5 (and 5 with `--unwrap`), the golden apps, and `eval:interactions` on the examples. [`.github/workflows/bench.yml`](.github/workflows/bench.yml) pairs every benchmark on a PR against its base with `ostia ab` and writes the comparison to the job summary.
 
