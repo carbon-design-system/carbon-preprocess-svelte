@@ -14,7 +14,10 @@ import type { OptimizeCssOptions } from "../src/plugins/options";
 import { createFakeProject } from "./helpers/fake-project";
 
 /** Carbon's Button, and an app module that renders it. */
-const carbonButton = join(resolveCarbonRoot(), "src/Button/Button.svelte");
+const carbonButton = join(
+  resolveCarbonRoot(process.cwd()),
+  "src/Button/Button.svelte",
+);
 const appDir = mkdtempSync(join(tmpdir(), "optimize-css-plugin-"));
 const buttonApp = join(appDir, "ButtonApp.svelte");
 const BUTTON_APP = `<script>

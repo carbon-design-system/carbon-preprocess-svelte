@@ -7,7 +7,7 @@ import { resolveCarbonRoot } from "../src/indexer/resolve-carbon-root";
 import { optimizeComponents } from "../src/plugins/optimize-components";
 import { optimizeCss } from "../src/plugins/optimize-css";
 
-const carbonRoot = resolveCarbonRoot();
+const carbonRoot = resolveCarbonRoot(process.cwd());
 const BUTTON = "Button/Button.svelte";
 const IMPORT_BUTTON = `import { Button } from "carbon-components-svelte";`;
 

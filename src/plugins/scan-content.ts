@@ -46,8 +46,8 @@ export type ContentScan = {
 // For ``class={`bx--btn--${kind}`}`` only the prefix `bx--btn--` is found;
 // prefix matching then keeps `.bx--btn--primary` and similar.
 export function scanContent(
-  content?: readonly string[],
-  cwd: string = process.cwd(),
+  content: readonly string[] | undefined,
+  cwd: string,
 ): ContentScan {
   if (!content || content.length === 0) {
     return { classes: [], tokens: [], matchedFiles: 0 };

@@ -226,7 +226,7 @@ group(
   "content scan",
   () => {
     task("scanContent (200 files)", () => {
-      scanContent([join(contentDir, "*.svelte")]);
+      scanContent(["*.svelte"], contentDir);
     });
   },
   {
