@@ -8,5 +8,5 @@ const require = createRequire(import.meta.url);
 export function resolveCarbonCss(theme = "white"): string {
   // A literal specifier, so knip sees the dependency used.
   const pkg = require.resolve("carbon-components-svelte/package.json");
-  return readFileSync(join(dirname(pkg), "css", `${theme}.css`), "utf-8");
+  return readFileSync(join(dirname(pkg), "css", `${theme}.css`), "utf8");
 }

@@ -133,7 +133,7 @@ function loadSnapshots(): Snapshots {
   if (!existsSync(SNAPSHOT_PATH)) {
     return {};
   }
-  return JSON.parse(readFileSync(SNAPSHOT_PATH, "utf-8"));
+  return JSON.parse(readFileSync(SNAPSHOT_PATH, "utf8"));
 }
 
 function sortSnapshotValue(value: ExampleSnapshot): ExampleSnapshot {
@@ -163,7 +163,7 @@ function loadEntryManifest(dir: string): string[] | null {
   if (!existsSync(manifestPath)) {
     return null;
   }
-  return JSON.parse(readFileSync(manifestPath, "utf-8")) as string[];
+  return JSON.parse(readFileSync(manifestPath, "utf8")) as string[];
 }
 
 function compareResults(

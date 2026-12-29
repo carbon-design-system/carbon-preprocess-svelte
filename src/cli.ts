@@ -287,7 +287,7 @@ async function main() {
   optimizeAssets({
     assets: cssFiles.map((id) => {
       const file = path.resolve(cwd, id);
-      const source = readFileSync(file, "utf-8");
+      const source = readFileSync(file, "utf8");
       return {
         id,
         source,

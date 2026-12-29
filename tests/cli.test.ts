@@ -54,7 +54,7 @@ describe("cli optimize-css", () => {
       "carbon-preprocess-svelte: pruned Carbon CSS\n  dist/app.css ",
     );
 
-    const css = readFileSync(join(dir, "dist", "app.css"), "utf-8");
+    const css = readFileSync(join(dir, "dist", "app.css"), "utf8");
     expect(css).toContain(".bx--btn");
     expect(css).not.toContain(".bx--accordion");
   });
@@ -66,7 +66,7 @@ describe("cli optimize-css", () => {
       "carbon-preprocess-svelte: dry run, files unchanged: would prune Carbon CSS\n  dist/app.css ",
     );
 
-    const css = readFileSync(join(dir, "dist", "app.css"), "utf-8");
+    const css = readFileSync(join(dir, "dist", "app.css"), "utf8");
     expect(css).toBe(".bx--btn{color:red}\n.bx--accordion{color:blue}\n");
   });
 
@@ -114,7 +114,7 @@ describe("cli optimize-css", () => {
         writeFileSync(join(root, "src", "carbon.ts"), module);
         writeFileSync(join(root, "dist", "app.css"), css);
         expect(runCli(root, ["dist/app.css", "--silent"]).status).toBe(0);
-        return readFileSync(join(root, "dist", "app.css"), "utf-8");
+        return readFileSync(join(root, "dist", "app.css"), "utf8");
       };
 
       const reexported = run(
@@ -147,14 +147,14 @@ describe("cli optimize-css", () => {
 
     const result = runCli(dir, ["dist/app.css", "--report"]);
     expect(result.status).toBe(0);
-    const pruned = readFileSync(join(dir, "dist", "app.css"), "utf-8");
+    const pruned = readFileSync(join(dir, "dist", "app.css"), "utf8");
     expect(pruned).toContain(".bx--btn--tertiary");
     expect(pruned).not.toContain(".bx--btn--danger");
     expect(result.stdout).toMatch(KIND_TERTIARY);
 
     writeFileSync(join(dir, "dist", "app.css"), css);
     expect(runCli(dir, ["dist/app.css", "--exclude", "Button"]).status).toBe(0);
-    expect(readFileSync(join(dir, "dist", "app.css"), "utf-8")).toContain(
+    expect(readFileSync(join(dir, "dist", "app.css"), "utf8")).toContain(
       ".bx--btn--danger",
     );
   });
@@ -173,7 +173,7 @@ describe("cli optimize-css", () => {
     ]);
     expect(result.status).toBe(0);
 
-    const css = readFileSync(join(dir, "dist", "app.css"), "utf-8");
+    const css = readFileSync(join(dir, "dist", "app.css"), "utf8");
     expect(css).toContain(".bx--accordion");
   });
 });
