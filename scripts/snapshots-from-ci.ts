@@ -25,8 +25,8 @@ type Snapshots = Record<string, Result | Record<string, Result>>;
 async function latestRun(): Promise<string> {
   const head = (await $`git rev-parse HEAD`.text()).trim();
   const runs = JSON.parse(
-    await $`gh run list --commit ${head} --workflow test.yml --json databaseId,conclusion --limit 1`.text(),
-  ) as Array<{ databaseId: number; conclusion: string }>;
+    await $`gh run list --commit ${head} --workflow test.yml --json databaseId --limit 1`.text(),
+  ) as Array<{ databaseId: number }>;
   if (runs.length === 0) {
     throw new Error(`No test run for ${head.slice(0, 7)}: push it first.`);
   }
