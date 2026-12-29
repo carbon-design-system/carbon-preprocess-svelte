@@ -393,7 +393,7 @@ export const optimizeCss = (options?: OptimizeCssOptions): BundlerPlugin => {
       current = await prepared;
     },
     augmentChunkHash(chunk) {
-      if (current && namesCss(chunk)) return current.fingerprint;
+      return current && namesCss(chunk) ? current.fingerprint : undefined;
     },
     generateBundle,
   };

@@ -282,7 +282,7 @@ export function createCarbonStylePruner(
         const hasLegacy = rule.selector.includes(LEGACY_CLASS);
         const hasFlatpickr =
           !preserveFlatpickr && isFlatpickrSelector(rule.selector);
-        if (!(hasLegacy || hasFlatpickr)) return;
+        if (!(hasLegacy || hasFlatpickr)) return undefined;
         const kept = rule.parsed.filter((selectee) => {
           if (isSafelisted(selectee.text, input.safelist)) return true;
           if (hasFlatpickr && isFlatpickrSelector(selectee.text)) return false;
@@ -292,7 +292,7 @@ export function createCarbonStylePruner(
             ) && input.isPruned(LEGACY_CLASS_NAME)
           );
         });
-        if (kept.length === rule.parsed.length) return;
+        if (kept.length === rule.parsed.length) return undefined;
         removed += rule.parsed.length - kept.length;
         return kept.length === 0
           ? false
@@ -306,7 +306,9 @@ export function createCarbonStylePruner(
           removed++;
           return false;
         }
-        if (input.preserveAllIBMFonts || atRule.name !== "font-face") return;
+        if (input.preserveAllIBMFonts || atRule.name !== "font-face") {
+          return undefined;
+        }
         let family = "";
         let style = "";
         let weight = "";
@@ -315,10 +317,9 @@ export function createCarbonStylePruner(
           else if (prop === "font-style") style = value;
           else if (prop === "font-weight") weight = value;
         });
-        if (isUnusedPlexFace(family, style, weight, italic)) {
-          removed++;
-          return false;
-        }
+        if (!isUnusedPlexFace(family, style, weight, italic)) return undefined;
+        removed++;
+        return false;
       },
     });
     return { css: result.css, removed };
