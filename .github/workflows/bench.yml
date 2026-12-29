@@ -8,7 +8,7 @@ name: Benchmark
 # the job. On main, the run is kept as an artifact, a baseline.
 on:
   pull_request:
-    paths:
+    paths: &paths
       - "src/**"
       - "bench/**"
       - "package.json"
@@ -16,12 +16,7 @@ on:
       - ".github/workflows/bench.yml"
   push:
     branches: [main]
-    paths:
-      - "src/**"
-      - "bench/**"
-      - "package.json"
-      - "bun.lock"
-      - ".github/workflows/bench.yml"
+    paths: *paths
 
 # A new push to a pull request replaces its run; every push to main finishes.
 concurrency:
