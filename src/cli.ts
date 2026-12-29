@@ -188,6 +188,13 @@ async function main() {
     );
   }
 
+  if (cssPatterns.length === 0) {
+    throw new CliError(
+      "usage",
+      'no CSS file given; pass a file or glob, such as "dist/**/*.css".',
+    );
+  }
+
   const cwd = path.resolve(values.cwd ?? process.cwd());
 
   const cssFiles = [

@@ -247,6 +247,17 @@ describe("cli contract", () => {
     }
   });
 
+  test("a command without a CSS file exits 2 and says to pass one", () => {
+    const dir = createTempProject();
+    try {
+      const result = run(dir, ["optimize-css"]);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain("no CSS file given; pass a file or glob");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("--help exits 0 and fits in 80 columns", () => {
     const result = run(process.cwd(), ["--help"]);
     expect(result.status).toBe(0);
