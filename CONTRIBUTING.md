@@ -139,7 +139,7 @@ Carbon comes in through a `LibrarySpec`, [`CARBON`](src/carbon-library.ts): its 
 - **No `enum`, no `@ts-ignore`, no `any`.** `no-restricted-syntax`, `@typescript-eslint/ban-ts-comment`, `@typescript-eslint/no-explicit-any`. Use `@ts-expect-error` when a test must suppress a type error. Use `import type` / `export type` (`@typescript-eslint/consistent-type-imports` and `consistent-type-exports`).
 - **No focused or skipped tests.** `jest/no-focused-tests` and `jest/no-disabled-tests`. Do not land `.only` or `.skip`.
 
-TypeScript ([`tsconfig.json`](tsconfig.json)) is check-only (`noEmit`). JS and `.d.ts` come from [`scripts/build.ts`](scripts/build.ts) and [`scripts/bundle-dts.ts`](scripts/bundle-dts.ts). It runs `strict` with `noUnusedLocals`, `noUnusedParameters`, and `erasableSyntaxOnly` (no runtime-emitting TS syntax: enums, parameter properties, etc.). The `carbon-preprocess-svelte` path alias resolves to `src/` so tests import the package by name.
+TypeScript ([`tsconfig.json`](tsconfig.json)) is check-only (`noEmit`). JS and `.d.ts` come from [`scripts/build.ts`](scripts/build.ts) and [`scripts/bundle-dts.ts`](scripts/bundle-dts.ts). It runs `strict` with `noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns`, `noImplicitOverride`, `isolatedModules`, `verbatimModuleSyntax`, and `erasableSyntaxOnly` (no runtime-emitting TS syntax: enums, parameter properties, etc.). The `carbon-preprocess-svelte` path alias resolves to `src/` so tests import the package by name.
 
 Comment the _why_ behind non-obvious parser, hook-ordering, and CSS-matching logic. Default to no comment, and skip any that restates the code or narrates a change. JSDoc is for the public API only.
 
