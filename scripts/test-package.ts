@@ -48,6 +48,13 @@ assert.equal(cps.optimizeCss().name, "vite:carbon:optimize-css");
 assert.equal(cps.optimizeComponents().apply, "build");
 assert.equal(typeof cps.createCarbonOptimizer().finish, "function");
 assert.equal(typeof cps.optimizeCarbonBun().setup, "function");
+const taps = [];
+new cps.OptimizeCssPlugin().apply({
+  options: { mode: "production" },
+  webpack: { Compilation: {}, sources: {} },
+  hooks: { thisCompilation: { tap: (name) => taps.push(name) } },
+});
+assert.deepEqual(taps, ["OptimizeCssPlugin"]);
 `,
   );
   await $`node smoke.js`.cwd(dir);
