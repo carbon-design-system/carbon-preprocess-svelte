@@ -315,7 +315,6 @@ async function main() {
 
   const snapshots = loadSnapshots();
   const newSnapshots: Snapshots = {};
-  const results: BuildOutcome[] = [];
 
   const examples: string[] = [];
   for await (const dir of $`find examples -maxdepth 1 -mindepth 1 -type d`.lines()) {
@@ -339,10 +338,9 @@ async function main() {
     await $`cd ${dir} && bun link ${name} && bun install`;
   }
 
-  const outcomes = await mapParallel(examples, (dir) =>
+  const results = await mapParallel(examples, (dir) =>
     buildExample(dir, snapshots, newSnapshots),
   );
-  results.push(...outcomes.flat());
 
   console.log(`\n${"=".repeat(60)}`);
   console.log("CSS Optimization Snapshot Results");
@@ -350,7 +348,7 @@ async function main() {
 
   let allPassed = true;
   let anyWarned = false;
-  for (const result of results) {
+  for (const result of results.flat()) {
     const status = result.passed ? "\x1b[32m✓\x1b[0m" : "\x1b[31m✗\x1b[0m";
     console.log(`${status} ${result.example}`);
     if (!result.passed || UPDATE_SNAPSHOTS) {
