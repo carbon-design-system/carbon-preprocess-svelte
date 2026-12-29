@@ -36,16 +36,15 @@ flowchart TB
   subgraph scan["Module scan"]
     T[transform hook] --> S["Collect Carbon modules<br/>and app call sites"]
   end
-  subgraph emit["Bundle phase"]
-    S --> G[generateBundle]
-    G --> A["Analyze call sites<br/>(what can render)"]
-    A --> P[Prune Carbon styles nothing renders]
-    P --> R[Optimize CSS assets]
+  subgraph render["Before chunks are hashed"]
+    S --> H[renderStart]
+    H --> A["Analyze call sites<br/>(what can render)"]
   end
-
-  class T,G hook
-  class S,A data
-  class P,R css
+  subgraph emit["Bundle phase"]
+    A --> G[generateBundle]
+    G --> P[Prune Carbon styles nothing renders]
+    P --> R[Rename the pruned files]
+  end
 ```
 
 </details>
