@@ -239,7 +239,7 @@ git checkout main
 git merge upstream/main
 ```
 
-Push your branch and open a PR comparing your feature branch to `origin/main`. Keep PRs focused. Include the regenerated snapshots your change needs (e2e and golden sizes). Those diffs are part of the review.
+Push your branch to your fork and open a PR against `main` of the original repository. Keep PRs focused. Include the regenerated snapshots your change needs (e2e and golden sizes). Those diffs are part of the review.
 
 ## Maintainer guide
 
