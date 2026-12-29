@@ -8,7 +8,6 @@ import { bundleDts } from "./bundle-dts";
 const SVELTE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*)["']svelte["'/]/;
 const STATIC_IMPORT = /\b(?:from|import)\s*["']\.\/([^"']+)["']/g;
 const SHEBANG = "#!/usr/bin/env node\n";
-const JS_FILE = /\.js$/;
 const STRIP_PKG_FIELDS = new Set(["devDependencies", "scripts", "files"]);
 const DIST_PREFIX = /^\.\/dist\//;
 
@@ -105,7 +104,7 @@ async function buildProject() {
   // fail where none resolves. Scan every emitted file because code splitting
   // can put the import in a shared chunk.
   const outFiles = await readdir(outDir);
-  const jsFiles = outFiles.filter((file) => JS_FILE.test(file));
+  const jsFiles = outFiles.filter((file) => file.endsWith(".js"));
   const bundles = await Promise.all(
     jsFiles.map(async (file) => ({
       file,

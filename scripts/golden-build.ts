@@ -19,7 +19,6 @@ import { optimizeComponents, optimizeCss, optimizeImports } from "../src";
 
 export const GOLDEN_VARIANTS = ["baseline", "css", "full"];
 
-const SVELTE_FILE = /\.svelte$/;
 const SVELTE_MODULE = /\.svelte\.[jt]s$/;
 const NODE_MODULES = /[\\/]node_modules[\\/]/;
 
@@ -60,7 +59,7 @@ export function goldenSvelte(): Plugin {
     name: "golden:svelte",
     async transform(code, id) {
       const file = id.split("?")[0];
-      if (SVELTE_FILE.test(file)) {
+      if (file.endsWith(".svelte")) {
         const js = await compileSvelte(code, file);
         return { code: js.code, map: js.map };
       }
