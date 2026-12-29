@@ -5,12 +5,11 @@
  */
 import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { loadComponentModel } from "svelte-prune/internal/analysis";
 import { collectCarbonImports } from "../src/plugins/scan-imports";
 
 /** Carbon component export name -> module key (`Button` -> `Button/Button.svelte`). */
 type CarbonComponents = ReadonlyMap<string, string>;
-
-import { loadComponentModel } from "svelte-prune/internal/analysis";
 
 export type Case = {
   id: string;
