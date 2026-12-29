@@ -10,7 +10,7 @@ import {
   type RewrittenComponent,
 } from "./carbon-optimizer";
 import { LOG_PREFIX, PACKAGE_NAME } from "../constants";
-import { isRecord, isSvelteFile } from "../utils";
+import { isCssFile, isRecord, isSvelteFile } from "../utils";
 
 /**
  * The parts of `Bun.build`'s result this reads. Declared here, not
@@ -72,7 +72,6 @@ export type CarbonBunPlugin = {
 // `namespace:path`, and only the first kind resolves to a file.
 const RE_NAMESPACED = /^[a-z][\w-]+:/i;
 const RE_TEXT_OUTPUT = /\.(?:css|html?|[cm]?js|svg|json)$/;
-const RE_CSS_OUTPUT = /\.css$/;
 
 const absolute = (input: string) =>
   RE_NAMESPACED.test(input) ? input : path.resolve(input);
@@ -237,7 +236,7 @@ export function optimizeCarbonBun(options?: CarbonBunOptions): CarbonBunPlugin {
       const written: Record<string, string> = {};
       const others: Record<string, string> = {};
       for (const [file, text] of outputs) {
-        if (RE_CSS_OUTPUT.test(file)) written[file] = text;
+        if (isCssFile(file)) written[file] = text;
         else others[file] = text;
       }
       const pruned = await finish(result, written, others);
@@ -254,7 +253,7 @@ export function optimizeCarbonBun(options?: CarbonBunOptions): CarbonBunPlugin {
       }
       // The pages and scripts that link a renamed stylesheet, by its name.
       for (const [file, text] of outputs) {
-        if (RE_CSS_OUTPUT.test(file)) continue;
+        if (isCssFile(file)) continue;
         let next = text;
         for (const [from, to] of Object.entries(renamed)) {
           next = next.replaceAll(path.basename(from), path.basename(to));
