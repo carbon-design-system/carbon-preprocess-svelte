@@ -22,6 +22,7 @@ maxWarnings = 0
 "@typescript-eslint/no-unnecessary-type-constraint" = "error"
 "@typescript-eslint/no-useless-empty-export" = "error"
 "dot-notation" = "error"
+"eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/first" = "error"
 "import/no-cycle" = "error"
 "jest/no-disabled-tests" = "error"
