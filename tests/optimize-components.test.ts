@@ -28,7 +28,7 @@ type ResolvedPlugin = {
 
 function context(): Context {
   return {
-    resolve: async () => null,
+    resolve: () => Promise.resolve(null),
     getModuleIds: () => [][Symbol.iterator](),
     getModuleInfo: () => null,
     warn: jest.fn(),

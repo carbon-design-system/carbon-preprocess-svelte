@@ -109,7 +109,7 @@ describe("pruning by props", () => {
         importers: id === buttonFile ? [appFile] : [],
         dynamicImporters: [],
       }),
-      resolve: async () => null,
+      resolve: () => Promise.resolve(null),
     };
     await plugin.buildStart.call(ctx);
     plugin.transform(code, appFile);
@@ -236,7 +236,7 @@ describe("pruning by props", () => {
       const ctx = {
         warn: jest.fn(),
         info: jest.fn(),
-        resolve: async () => null,
+        resolve: () => Promise.resolve(null),
       };
       if (both) {
         const components = optimizeComponents({
