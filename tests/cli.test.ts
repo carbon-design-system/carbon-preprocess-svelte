@@ -195,6 +195,12 @@ describe("cli contract", () => {
     expect(run(dir, []).stderr).toContain("no command given");
   });
 
+  test("a command without a CSS file exits 2 and says to pass one", () => {
+    const result = run(dir, ["optimize-css"]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("no CSS file given; pass a file or glob");
+  });
+
   test("--help exits 0 and fits in 80 columns", () => {
     const result = run(process.cwd(), ["--help"]);
     expect(result.status).toBe(0);
