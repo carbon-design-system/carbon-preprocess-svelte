@@ -92,11 +92,11 @@ ignorePatterns = ["**/*.md", "**/*.yml", "**/*.yaml"]
 [fmt.svelte]
 sortOrder = "none"
 
-# The type-safety rules hold in src/ first. Tests, scripts, examples, the
-# golden apps and benches still read untyped fixtures and results, so the
-# rules come to them later, one area at a time.
+# The type-safety rules hold in src/ and bench/ first. Tests, scripts,
+# examples and the golden apps still read untyped fixtures and results, so
+# the rules come to them later, one area at a time.
 [[lint.overrides]]
-files = ["tests/**", "scripts/**", "examples/**", "golden/**", "bench/**"]
+files = ["tests/**", "scripts/**", "examples/**", "golden/**"]
 
 [lint.overrides.rules]
 "@typescript-eslint/consistent-type-assertions" = "off"
