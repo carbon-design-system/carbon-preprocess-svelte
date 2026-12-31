@@ -71,10 +71,10 @@
     "ostia": "^0.8.1",
     "statius": "^0.15.0",
     "svelte": "^5.63.0",
-    "svelte-ast": "^0.20.0",
-    "svelte-lint": "^0.10.0",
-    "svelte-prune": "^0.17.4",
-    "svelte-typecheck": "^0.10.0",
+    "svelte-ast": "^0.21.0",
+    "svelte-lint": "^0.13.0",
+    "svelte-prune": "^0.18.2",
+    "svelte-typecheck": "^0.11.2",
     "vite": "^8.4.6",
     "webpack": "^5.114.4"
   }
